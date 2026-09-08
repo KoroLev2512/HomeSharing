@@ -1,12 +1,12 @@
 import React from 'react';
 import type { Metadata } from 'next';
-import { ListingsBoard } from '@/layouts/Listings/ListingsBoard';
+import { HomeView } from '@/layouts/Home/HomeView';
 import { ListingsRepo } from '@/shared/lib/listingsRepo';
 import type { IListingsResponse } from '@/shared/types/listing';
 
 export const metadata: Metadata = {
-    title: 'Объявления — HomeSharing',
-    description: 'Аренда и покупка квартир без регистрации.',
+    title: 'Главная — HomeSharing',
+    description: 'Центр управления проживанием, заселением и арендой недвижимости.',
 };
 
 export default async function HomePage() {
@@ -17,5 +17,5 @@ export default async function HomePage() {
         // Если БД недоступна — клиент загрузит данные сам
     }
 
-    return <ListingsBoard initialData={initialData} />;
+    return <HomeView initialListings={initialData} />;
 }

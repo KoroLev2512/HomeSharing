@@ -179,6 +179,24 @@ export class InvitationsRepo {
         return (data ?? []).map((row) => rowToInvitation(row as InvitationRow));
     }
 
+    static async listByTenant(email: string, userId?: string): Promise<IInvitation[]> {
+        const supabase = getServiceClient();
+        const normalizedEmail = email.toLowerCase().trim();
+        let query = supabase
+            .from('invitations')
+            .select('*, listings:listing_id(id, title, address, city, price, images), host:host_user_id(id, name, email)')
+            .or(`tenant_email.eq.${normalizedEmail}${userId ? `,tenant_user_id.eq.${userId}` : ''}`)
+            .order('created_at', { ascending: false });
+
+        const { data, error } = await query;
+        if (error) {
+            console.error('[INVITATIONS_TENANT_LIST_ERROR]', error);
+            return [];
+        }
+
+        return (data ?? []).map((row) => rowToInvitation(row as InvitationRow));
+    }
+
     static async getByToken(token: string): Promise<IInvitation | null> {
         const supabase = getServiceClient();
         const { data, error } = await supabase

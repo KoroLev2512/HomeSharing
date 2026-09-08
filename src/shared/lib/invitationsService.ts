@@ -8,6 +8,11 @@ export class InvitationsService {
         return data.invitations;
     }
 
+    static async getMyInvitations(): Promise<IInvitation[]> {
+        const data = (await handle(await fetch('/api/invitations/my'))) as { invitations: IInvitation[] };
+        return data.invitations;
+    }
+
     static async create(draft: IInvitationCreateDraft): Promise<IInvitation> {
         const res = await fetch('/api/host/invitations', {
             method: 'POST',
