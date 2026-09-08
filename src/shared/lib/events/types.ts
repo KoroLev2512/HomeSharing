@@ -27,6 +27,8 @@ export type EventType =
     | 'user.esia_verified'
     | 'user.login_otp'
     | 'user.role_switched'
+    | 'user.passport_uploaded'
+    | 'user.passport_removed'
     // Приглашения жильцов
     | 'invitation.created'
     | 'invitation.resent'

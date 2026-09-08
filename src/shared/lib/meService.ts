@@ -16,6 +16,8 @@ export interface UserProfileData {
     middleName: string;
     phone: string;
     passport: string;
+    passportFileUrl?: string | null;
+    passportFileName?: string | null;
     innIp: string;
     kppOoo: string;
     innOoo: string;
@@ -83,6 +85,25 @@ export class MeService {
     static async resetAvatar(): Promise<void> {
         await handle(
             await fetch('/api/me/avatar', {
+                method: 'DELETE',
+            }),
+        );
+    }
+
+    static async uploadPassportDocument(file: File): Promise<{ passportFileUrl: string; passportFileName: string }> {
+        const form = new FormData();
+        form.append('file', file);
+        const res = await fetch('/api/me/documents/passport', {
+            method: 'POST',
+            body: form,
+        });
+        const data = (await handle(res)) as { passportFileUrl: string; passportFileName: string };
+        return data;
+    }
+
+    static async removePassportDocument(): Promise<void> {
+        await handle(
+            await fetch('/api/me/documents/passport', {
                 method: 'DELETE',
             }),
         );

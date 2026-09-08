@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
-import { useSession } from "next-auth/react";
+import React, { useEffect, useRef, useState, useCallback } from "react";
+import { useSession, signOut } from "next-auth/react";
 import Link from "next/link";
 import Image from "next/image";
 import { Input } from "@/widgets/Input";
@@ -18,6 +18,10 @@ export default function SettingsPage(): React.JSX.Element | null {
   const [isSaved, setIsSaved] = useState(false);
   const [legalMode, setLegalMode] = useState<LegalMode>("ip");
 
+  const [profileLoading, setProfileLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
+
   const [isHost, setIsHost] = useState<boolean>(Boolean(session?.user?.isHost));
   const [activeRole, setActiveRole] = useState<'guest' | 'host'>(
     (session?.user?.activeRole as 'guest' | 'host') || (session?.user?.isHost ? 'host' : 'guest')
@@ -25,6 +29,14 @@ export default function SettingsPage(): React.JSX.Element | null {
   const [isRoleSwitching, setIsRoleSwitching] = useState<boolean>(false);
   const [roleMessage, setRoleMessage] = useState<string | null>(null);
   const [roleError, setRoleError] = useState<string | null>(null);
+
+  const [passportDoc, setPassportDoc] = useState<{ url: string | null; name: string | null }>({
+    url: null,
+    name: null,
+  });
+  const [passportUploading, setPassportUploading] = useState(false);
+  const [passportError, setPassportError] = useState<string | null>(null);
+  const [isSigningOut, setIsSigningOut] = useState(false);
 
   const [hostUpdating, setHostUpdating] = useState<boolean>(false);
   const [hostError, setHostError] = useState<string | null>(null);
@@ -131,11 +143,12 @@ export default function SettingsPage(): React.JSX.Element | null {
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileError, setProfileError] = useState<string | null>(null);
 
-  useEffect(() => {
-    let cancelled = false;
-    MeService.getProfile()
-      .then((data) => {
-        if (cancelled || !data) return;
+  const loadProfileData = useCallback(async () => {
+    setProfileLoading(true);
+    setLoadError(null);
+    try {
+      const data = await MeService.getProfile();
+      if (data) {
         setForm((prev) => ({
           ...prev,
           firstName: data.firstName || prev.firstName,
@@ -148,15 +161,24 @@ export default function SettingsPage(): React.JSX.Element | null {
           innOoo: data.innOoo || prev.innOoo,
           email: data.email || prev.email,
         }));
+        setPassportDoc({
+          url: data.passportFileUrl || null,
+          name: data.passportFileName || null,
+        });
         if (data.legalMode) setLegalMode(data.legalMode);
-      })
-      .catch((err) => {
-        console.warn('Failed to load full profile:', err);
-      });
-    return () => {
-      cancelled = true;
-    };
+        if (data.activeRole) setActiveRole(data.activeRole);
+        setIsHost(Boolean(data.isHost));
+      }
+    } catch (err) {
+      setLoadError(err instanceof Error ? err.message : 'Не удалось загрузить данные профиля');
+    } finally {
+      setProfileLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    void loadProfileData();
+  }, [loadProfileData]);
 
   useEffect(() => {
     setForm((prev) => ({
@@ -174,23 +196,84 @@ export default function SettingsPage(): React.JSX.Element | null {
   const onChange = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => {
     setIsSaved(false);
     setProfileError(null);
+    setValidationErrors((prev) => ({ ...prev, [key]: '' }));
     setForm((prev) => ({ ...prev, [key]: e.target.value }));
   };
 
+  const handlePassportFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setPassportUploading(true);
+    setPassportError(null);
+    try {
+      const res = await MeService.uploadPassportDocument(file);
+      setPassportDoc({
+        url: res.passportFileUrl,
+        name: res.passportFileName,
+      });
+      setIsSaved(true);
+    } catch (err) {
+      setPassportError(err instanceof Error ? err.message : 'Ошибка при загрузке документа');
+    } finally {
+      setPassportUploading(false);
+    }
+  };
+
+  const handleRemovePassportDoc = async () => {
+    setPassportUploading(true);
+    setPassportError(null);
+    try {
+      await MeService.removePassportDocument();
+      setPassportDoc({ url: null, name: null });
+    } catch (err) {
+      setPassportError(err instanceof Error ? err.message : 'Ошибка при удалении документа');
+    } finally {
+      setPassportUploading(false);
+    }
+  };
+
+  const handleSignOut = async () => {
+    setIsSigningOut(true);
+    try {
+      await signOut({ callbackUrl: '/login' });
+    } catch {
+      window.location.href = '/login';
+    } finally {
+      setIsSigningOut(false);
+    }
+  };
+
   const handleSave = async () => {
+    // Валидация обязательных полей (UC-02)
+    const errors: Record<string, string> = {};
+    if (!form.firstName.trim()) {
+      errors.firstName = 'Имя обязательно для заполнения';
+    }
+    if (!form.lastName.trim()) {
+      errors.lastName = 'Фамилия обязательна для заполнения';
+    }
+
+    if (Object.keys(errors).length > 0) {
+      setValidationErrors(errors);
+      setProfileError('Пожалуйста, заполните обязательные поля');
+      return;
+    }
+
+    setValidationErrors({});
     setProfileSaving(true);
     setProfileError(null);
     setIsSaved(false);
     try {
       const updated = await MeService.updateProfile({
-        firstName: form.firstName,
-        lastName: form.lastName,
-        middleName: form.middleName,
-        phone: form.phone,
-        passport: form.passport,
-        innIp: form.innIp,
-        kppOoo: form.kppOoo,
-        innOoo: form.innOoo,
+        firstName: form.firstName.trim(),
+        lastName: form.lastName.trim(),
+        middleName: form.middleName.trim(),
+        phone: form.phone.trim(),
+        passport: form.passport.trim(),
+        innIp: form.innIp.trim(),
+        kppOoo: form.kppOoo.trim(),
+        innOoo: form.innOoo.trim(),
         legalMode,
       });
       setIsSaved(true);
@@ -295,7 +378,7 @@ export default function SettingsPage(): React.JSX.Element | null {
     void uploadFile(file);
   };
 
-  if (status === "loading") {
+  if (status === "loading" || (profileLoading && !form.firstName && !loadError)) {
     return <Loader />;
   }
 
@@ -303,15 +386,34 @@ export default function SettingsPage(): React.JSX.Element | null {
     return null;
   }
 
+  if (loadError && !form.firstName) {
+    return (
+      <div className={styles.page}>
+        <div className={styles.header}>
+          <h1 className={styles.title}>Профиль пользователя</h1>
+        </div>
+        <div className={styles.errorStateCard}>
+          <div className={styles.errorStateTitle}>⚠️ Ошибка загрузки профиля</div>
+          <p className={styles.errorStateText}>
+            {loadError}. Не удалось получить данные вашего профиля с сервера.
+          </p>
+          <button type="button" className={styles.retryBtn} onClick={loadProfileData}>
+            🔄 Повторить попытку
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className={styles.page}>
       <div className={styles.header}>
-        <h1 className={styles.title}>Параметры</h1>
+        <h1 className={styles.title}>Профиль и параметры</h1>
       </div>
 
       <div className={styles.content}>
         <section className={styles.section}>
-          <h2 className={styles.sectionTitle}>Данные профиля</h2>
+          <h2 className={styles.sectionTitle}>Персональные данные</h2>
 
           <div className={styles.profilePhotoBlock}>
             <div
@@ -376,10 +478,13 @@ export default function SettingsPage(): React.JSX.Element | null {
                 type="text"
                 value={form.firstName}
                 onChange={onChange("firstName")}
-                placeholder="Иванов"
+                placeholder="Иван"
                 size="medium"
-                state="enabled"
+                state={validationErrors.firstName ? "error" : "enabled"}
               />
+              {validationErrors.firstName && (
+                <span className={styles.fieldError}>{validationErrors.firstName}</span>
+              )}
             </div>
             <div className={styles.field}>
               <Input
@@ -387,10 +492,13 @@ export default function SettingsPage(): React.JSX.Element | null {
                 type="text"
                 value={form.lastName}
                 onChange={onChange("lastName")}
-                placeholder="Иван"
+                placeholder="Иванов"
                 size="medium"
-                state="enabled"
+                state={validationErrors.lastName ? "error" : "enabled"}
               />
+              {validationErrors.lastName && (
+                <span className={styles.fieldError}>{validationErrors.lastName}</span>
+              )}
             </div>
           </div>
 
@@ -408,11 +516,11 @@ export default function SettingsPage(): React.JSX.Element | null {
             </div>
             <div className={styles.field}>
               <Input
-                label="Паспорт"
+                label="Серия и номер паспорта"
                 type="text"
                 value={form.passport}
                 onChange={onChange("passport")}
-                placeholder="3579 897605"
+                placeholder="4512 897605"
                 size="medium"
                 state="enabled"
               />
@@ -426,22 +534,84 @@ export default function SettingsPage(): React.JSX.Element | null {
                 type="tel"
                 value={form.phone}
                 onChange={onChange("phone")}
-                placeholder="+X (XXX) XXX-XX-XX"
+                placeholder="+7 (999) 000-00-00"
                 size="medium"
                 state="enabled"
               />
             </div>
             <div className={styles.field}>
-              <Input
-                label="E-mail"
+              <div className={styles.fieldLabelRow}>
+                <label className={styles.fieldLabel}>Email</label>
+                <span className={styles.readOnlyBadge}>Только чтение</span>
+              </div>
+              <input
                 type="email"
                 value={form.email}
-                onChange={onChange("email")}
-                placeholder="email@gmail.com"
-                size="medium"
-                state="enabled"
+                disabled
+                readOnly
+                className={styles.input}
+                style={{ cursor: "not-allowed", background: "#f1f5f9", color: "#64748b" }}
+                title="Email не подлежит изменению после регистрации"
               />
+              <span className={styles.fieldHint}>🔒 Email привязан к вашей учетной записи и не подлежит изменению.</span>
             </div>
+          </div>
+
+          {/* Документы пользователя (Паспорт РФ) — UC-01, UC-02 */}
+          <div className={styles.documentCard}>
+            <div className={styles.documentTop}>
+              <div className={styles.documentIcon}>📑</div>
+              <div className={styles.documentInfo}>
+                <div className={styles.documentTitle}>Паспорт (документ, удостоверяющий личность)</div>
+                <div className={styles.documentSubtitle}>
+                  {passportDoc.url ? (
+                    <>Прикрепленный файл: <strong>{passportDoc.name || 'Скан_паспорта.pdf'}</strong></>
+                  ) : (
+                    'Файл скана паспорта ещё не прикреплен. Загрузите документ для верификации и заключения договоров.'
+                  )}
+                </div>
+              </div>
+              <div className={`${styles.documentBadge} ${passportDoc.url ? styles.documentBadgeActive : ''}`}>
+                {passportDoc.url ? '✓ Загружен' : 'Не прикреплен'}
+              </div>
+            </div>
+
+            <div className={styles.documentActions}>
+              {passportDoc.url && (
+                <a
+                  href={passportDoc.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  download={passportDoc.name || 'passport'}
+                  className={styles.documentDownloadBtn}
+                  title="Выгрузить или просмотреть документ"
+                >
+                  📥 Выгрузить / Просмотреть
+                </a>
+              )}
+              <label className={styles.documentUploadBtn}>
+                {passportUploading ? 'Загрузка...' : (passportDoc.url ? '🔄 Заменить скан' : '➕ Загрузить файл паспорта')}
+                <input
+                  type="file"
+                  accept="application/pdf,image/jpeg,image/png,image/webp"
+                  onChange={handlePassportFileUpload}
+                  disabled={passportUploading}
+                  style={{ display: 'none' }}
+                />
+              </label>
+              {passportDoc.url && (
+                <button
+                  type="button"
+                  onClick={handleRemovePassportDoc}
+                  disabled={passportUploading}
+                  className={styles.documentRemoveBtn}
+                  title="Удалить прикрепленный документ"
+                >
+                  Удалить файл
+                </button>
+              )}
+            </div>
+            {passportError && <div className={styles.hostError} style={{ marginTop: '0.75rem' }}>{passportError}</div>}
           </div>
         </section>
 
@@ -759,6 +929,26 @@ export default function SettingsPage(): React.JSX.Element | null {
           {isSaved && <div className={styles.savedText}>Данные профиля успешно сохранены</div>}
           {!isSaved && !profileError && <div className={styles.savedTextPlaceholder} aria-hidden="true" />}
         </div>
+
+        {/* UC-04: Выход из аккаунта с завершением сессии */}
+        <section className={styles.signOutSection}>
+          <div className={styles.signOutCard}>
+            <div>
+              <div className={styles.signOutTitle}>Завершение сеанса</div>
+              <p className={styles.signOutText}>
+                Выход из системы завершит текущую сессию и перенаправит вас на экран входа.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={handleSignOut}
+              disabled={isSigningOut}
+              className={styles.signOutActionBtn}
+            >
+              {isSigningOut ? 'Выход из системы...' : 'Выйти из аккаунта'}
+            </button>
+          </div>
+        </section>
       </div>
 
       {avatarModalOpen && (
