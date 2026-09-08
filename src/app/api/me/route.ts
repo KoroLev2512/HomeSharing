@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { loadSession } from '@/shared/lib/sessionGuards';
 import { getServiceClient } from '@/shared/utils/supabase/service';
+import { RentalEventLog } from '@/shared/lib/rentalEventLog';
 
 export async function GET() {
     const session = await loadSession();
@@ -17,6 +18,8 @@ export async function GET() {
         if (error) throw error;
         if (!data) return NextResponse.json({ error: 'User not found' }, { status: 404 });
 
+        const activeRole = (data.active_role as 'guest' | 'host') || (data.isService ? 'host' : 'guest');
+
         return NextResponse.json({
             user: {
                 id: data.id,
@@ -26,6 +29,9 @@ export async function GET() {
                 isAdmin: Boolean(data.isAdmin),
                 isHost: Boolean(data.isService),
                 isUser: Boolean(data.isUser),
+                activeRole,
+                hasHostRole: Boolean(data.isService),
+                hasGuestRole: Boolean(data.isUser ?? true),
                 firstName: data.first_name || '',
                 lastName: data.last_name || '',
                 middleName: data.middle_name || '',
@@ -63,6 +69,20 @@ export async function PATCH(req: Request) {
         // Обработка переключения роли хоста
         if (typeof body.isHost === 'boolean') {
             updatePayload.isService = body.isHost;
+            if (body.isHost && !body.activeRole) {
+                updatePayload.active_role = 'host';
+            } else if (!body.isHost && !body.activeRole) {
+                updatePayload.active_role = 'guest';
+            }
+        }
+
+        // Обработка переключения активной роли (UC-4.1, UC-4.2)
+        if (body.activeRole === 'guest' || body.activeRole === 'host') {
+            updatePayload.active_role = body.activeRole;
+            // Если переключаемся на владельца, гарантируем флаг isService = true
+            if (body.activeRole === 'host') {
+                updatePayload.isService = true;
+            }
         }
 
         // Обработка персональных данных
@@ -119,6 +139,22 @@ export async function PATCH(req: Request) {
             }
         }
 
+        if (body.activeRole && updatedData) {
+            void RentalEventLog.write({
+                eventType: 'user.role_switched',
+                aggregateType: 'user',
+                aggregateId: session.userId,
+                actorUserId: session.userId,
+                payload: {
+                    newActiveRole: body.activeRole,
+                },
+            });
+        }
+
+        const activeRole = (updatedData?.active_role as 'guest' | 'host') || 
+            (body.activeRole as 'guest' | 'host') || 
+            (updatedData?.isService ? 'host' : 'guest');
+
         return NextResponse.json(
             {
                 success: true,
@@ -129,6 +165,9 @@ export async function PATCH(req: Request) {
                     isAdmin: Boolean(updatedData.isAdmin),
                     isHost: Boolean(updatedData.isService),
                     isUser: Boolean(updatedData.isUser),
+                    activeRole,
+                    hasHostRole: Boolean(updatedData.isService),
+                    hasGuestRole: Boolean(updatedData.isUser ?? true),
                     firstName: updatedData.first_name || body.firstName || '',
                     lastName: updatedData.last_name || body.lastName || '',
                     middleName: updatedData.middle_name || body.middleName || '',

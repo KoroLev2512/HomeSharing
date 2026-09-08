@@ -10,6 +10,9 @@ declare module 'next-auth' {
             isAdmin?: boolean
             isHost?: boolean
             isUser?: boolean
+            activeRole?: 'guest' | 'host' | string
+            hasHostRole?: boolean
+            hasGuestRole?: boolean
             // ЕСИА верификация (§4.1 диплома)
             esiaSub?: string | null
             esiaVerifiedAt?: string | null
@@ -21,6 +24,9 @@ declare module 'next-auth' {
         isAdmin?: boolean
         isHost?: boolean
         isUser?: boolean
+        activeRole?: 'guest' | 'host' | string
+        hasHostRole?: boolean
+        hasGuestRole?: boolean
         esiaSub?: string | null
         esiaVerifiedAt?: string | null
     }
@@ -36,7 +42,11 @@ declare module 'next-auth/jwt' {
         isAdmin?: boolean
         isHost?: boolean
         isUser?: boolean
+        activeRole?: 'guest' | 'host' | string
+        hasHostRole?: boolean
+        hasGuestRole?: boolean
         esiaSub?: string | null
         esiaVerifiedAt?: string | null
     }
 }
+

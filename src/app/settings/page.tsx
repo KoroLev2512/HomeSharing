@@ -19,6 +19,13 @@ export default function SettingsPage(): React.JSX.Element | null {
   const [legalMode, setLegalMode] = useState<LegalMode>("ip");
 
   const [isHost, setIsHost] = useState<boolean>(Boolean(session?.user?.isHost));
+  const [activeRole, setActiveRole] = useState<'guest' | 'host'>(
+    (session?.user?.activeRole as 'guest' | 'host') || (session?.user?.isHost ? 'host' : 'guest')
+  );
+  const [isRoleSwitching, setIsRoleSwitching] = useState<boolean>(false);
+  const [roleMessage, setRoleMessage] = useState<string | null>(null);
+  const [roleError, setRoleError] = useState<string | null>(null);
+
   const [hostUpdating, setHostUpdating] = useState<boolean>(false);
   const [hostError, setHostError] = useState<string | null>(null);
   const [hostMessage, setHostMessage] = useState<string | null>(null);
@@ -30,7 +37,40 @@ export default function SettingsPage(): React.JSX.Element | null {
 
   useEffect(() => {
     setIsHost(Boolean(session?.user?.isHost));
-  }, [session?.user?.isHost]);
+    if (session?.user?.activeRole) {
+      setActiveRole(session.user.activeRole as 'guest' | 'host');
+    }
+  }, [session?.user?.isHost, session?.user?.activeRole]);
+
+  const handleSwitchActiveRole = async (targetRole: 'guest' | 'host') => {
+    if (isRoleSwitching || activeRole === targetRole) return;
+    setIsRoleSwitching(true);
+    setRoleError(null);
+    setRoleMessage(null);
+    try {
+      await MeService.switchActiveRole(targetRole);
+      setActiveRole(targetRole);
+      if (targetRole === 'host') {
+        setIsHost(true);
+      }
+      setRoleMessage(
+        targetRole === 'host'
+          ? 'Активная роль изменена на «Владелец». Главная страница и навигация переключены на центр управления жильём.'
+          : 'Активная роль изменена на «Гость». Главная страница и навигация переключены на сценарий гостя.'
+      );
+      await updateSession?.({
+        user: {
+          ...session?.user,
+          activeRole: targetRole,
+          isHost: targetRole === 'host' ? true : session?.user?.isHost,
+        },
+      });
+    } catch (err) {
+      setRoleError(err instanceof Error ? err.message : 'Не удалось переключить роль');
+    } finally {
+      setIsRoleSwitching(false);
+    }
+  };
 
   useEffect(() => {
     if (!avatarModalOpen) return;
@@ -508,6 +548,89 @@ export default function SettingsPage(): React.JSX.Element | null {
                 </a>
               )}
             </div>
+          </div>
+        </section>
+
+        <section className={styles.section}>
+          <h2 className={styles.sectionTitle}>Активная роль и контекст работы</h2>
+          <div className={styles.roleCard}>
+            <div className={styles.roleHeader}>
+              <div>
+                <p style={{ margin: '0 0 0.5rem', color: '#64748b', fontSize: '0.875rem' }}>
+                  Один аккаунт может одновременно выступать и как Гость, и как Владелец. Выберите активную роль:
+                </p>
+              </div>
+              <div className={`${styles.roleStatusPill} ${activeRole === 'host' ? styles.roleStatusPillActiveHost : styles.roleStatusPillActiveGuest}`}>
+                <span>●</span> {activeRole === 'host' ? 'Активен: Владелец' : 'Активен: Гость'}
+              </div>
+            </div>
+
+            <div className={styles.roleSwitcherGrid} role="radiogroup" aria-label="Выбор активной роли">
+              <button
+                type="button"
+                role="radio"
+                aria-checked={activeRole === 'guest'}
+                className={`${styles.roleOptionCard} ${activeRole === 'guest' ? styles.roleOptionCardSelected : ''}`}
+                onClick={() => handleSwitchActiveRole('guest')}
+                disabled={isRoleSwitching}
+              >
+                <div className={styles.roleOptionTop}>
+                  <div className={styles.roleOptionTitle}>
+                    <span>👤</span> Гость (Арендатор)
+                  </div>
+                  {activeRole === 'guest' && (
+                    <span className={styles.roleActiveBadge}>Активна</span>
+                  )}
+                </div>
+                <p className={styles.roleOptionDesc}>
+                  Поиск жилья, каталог помещений, избранное, управление бронированиями, принятие приглашений и цифровой ключ.
+                </p>
+              </button>
+
+              <button
+                type="button"
+                role="radio"
+                aria-checked={activeRole === 'host'}
+                className={`${styles.roleOptionCard} ${activeRole === 'host' ? styles.roleOptionCardSelected : ''}`}
+                onClick={() => handleSwitchActiveRole('host')}
+                disabled={isRoleSwitching}
+              >
+                <div className={styles.roleOptionTop}>
+                  <div className={styles.roleOptionTitle}>
+                    <span>🏠</span> Владелец помещения
+                  </div>
+                  {activeRole === 'host' && (
+                    <span className={styles.roleActiveBadge}>Активна</span>
+                  )}
+                </div>
+                <p className={styles.roleOptionDesc}>
+                  Управление объектами недвижимости, статусы помещений, приглашения жильцов, договоры и заселения.
+                </p>
+              </button>
+            </div>
+
+            {roleError && <div className={styles.hostError}>{roleError}</div>}
+
+            {roleMessage && (
+              <div className={styles.roleNotificationSuccess}>
+                <div>{roleMessage}</div>
+                <div className={styles.roleQuickLinks}>
+                  <Link href="/" className={styles.roleQuickLink}>
+                    На Главную →
+                  </Link>
+                  {activeRole === 'host' && (
+                    <Link href="/host/listings" className={styles.roleQuickLink}>
+                      В мои помещения →
+                    </Link>
+                  )}
+                  {activeRole === 'guest' && (
+                    <Link href="/bookings" className={styles.roleQuickLink}>
+                      В бронирования →
+                    </Link>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
         </section>
 

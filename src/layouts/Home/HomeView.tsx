@@ -27,11 +27,12 @@ export const HomeView: React.FC<Props> = ({ initialListings }) => {
         return <ListingsBoard initialData={initialListings} />;
     }
 
-    // Если авторизован владелец (арендодатель)
-    if (session.user.isHost) {
+    // Проверяем активную роль (Гость / Владелец) согласно Epic 3
+    const isHostActive = session.user.activeRole === 'host' || (!session.user.activeRole && Boolean(session.user.isHost));
+
+    if (isHostActive) {
         return <HostCommandCenter userName={session.user.name} />;
     }
 
-    // Если авторизован гость (арендатор)
     return <GuestCommandCenter userName={session.user.name} userEmail={session.user.email} />;
 };

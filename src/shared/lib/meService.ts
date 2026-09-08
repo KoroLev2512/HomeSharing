@@ -8,6 +8,9 @@ export interface UserProfileData {
     isAdmin: boolean;
     isHost: boolean;
     isUser: boolean;
+    activeRole: 'guest' | 'host';
+    hasHostRole: boolean;
+    hasGuestRole: boolean;
     firstName: string;
     lastName: string;
     middleName: string;
@@ -32,6 +35,7 @@ export interface UserProfileUpdateInput {
     innOoo?: string;
     legalMode?: 'ip' | 'ooo';
     isHost?: boolean;
+    activeRole?: 'guest' | 'host';
 }
 
 export class MeService {
@@ -51,12 +55,16 @@ export class MeService {
         return data.user;
     }
 
+    static async switchActiveRole(activeRole: 'guest' | 'host'): Promise<UserProfileData | null> {
+        return this.updateProfile({ activeRole });
+    }
+
     static async setHost(isHost: boolean): Promise<void> {
         await handle(
             await fetch('/api/me', {
                 method: 'PATCH',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ isHost }),
+                body: JSON.stringify({ isHost, activeRole: isHost ? 'host' : 'guest' }),
             }),
         );
     }
@@ -80,3 +88,4 @@ export class MeService {
         );
     }
 }
+

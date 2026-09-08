@@ -5,6 +5,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useSession } from 'next-auth/react';
 import { InvitationsService } from '@/shared/lib/invitationsService';
+import { MeService } from '@/shared/lib/meService';
 import type { IInvitation } from '@/shared/types/invitation';
 import styles from './styles.module.scss';
 
@@ -15,13 +16,36 @@ export default function InvitationTokenPage({
 }) {
     const params = use(paramsPromise);
     const token = params.token;
-    const { data: session, status: authStatus } = useSession();
+    const { data: session, status: authStatus, update: updateSession } = useSession();
 
     const [invitation, setInvitation] = useState<IInvitation | null>(null);
     const [loading, setLoading] = useState(true);
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [successMessage, setSuccessMessage] = useState<string | null>(null);
+    const [guestRoleActivated, setGuestRoleActivated] = useState(false);
+
+    // UC-4.3 & UC-4.4: При переходе по ссылке приглашения автоматически активируется сценарий Гостя
+    useEffect(() => {
+        if (authStatus === 'authenticated' && session?.user) {
+            const currentRole = session.user.activeRole || (session.user.isHost ? 'host' : 'guest');
+            if (currentRole !== 'guest') {
+                MeService.switchActiveRole('guest')
+                    .then(async () => {
+                        setGuestRoleActivated(true);
+                        await updateSession?.({
+                            user: {
+                                ...session.user,
+                                activeRole: 'guest',
+                            },
+                        });
+                    })
+                    .catch((err) => {
+                        console.warn('[Invitations] Failed to auto-activate guest role:', err);
+                    });
+            }
+        }
+    }, [authStatus, session?.user, updateSession]);
 
     useEffect(() => {
         let cancelled = false;
@@ -143,6 +167,20 @@ export default function InvitationTokenPage({
                     </div>
 
                     {error && <div className={styles.errorBanner}>{error}</div>}
+
+                    {guestRoleActivated && (
+                        <div style={{
+                            padding: '0.75rem 1rem',
+                            marginBottom: '1rem',
+                            borderRadius: '0.5rem',
+                            background: '#eff6ff',
+                            border: '1px solid #bfdbfe',
+                            color: '#1e40af',
+                            fontSize: '0.875rem',
+                        }}>
+                            ℹ️ Для работы с приглашением интерфейс автоматически переключён в сценарий Гостя.
+                        </div>
+                    )}
 
                     {/* Состояния приглашения */}
                     {status === 'accepted' && (

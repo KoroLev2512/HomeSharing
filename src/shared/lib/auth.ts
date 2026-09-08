@@ -126,6 +126,8 @@ export const authOptions: AuthOptions = {
                             payload: { email, method: 'email_otp' },
                         })
 
+                        const activeRole = (user.active_role as 'guest' | 'host') || (user.isService ? 'host' : 'guest')
+
                         return {
                             id: user.id,
                             email: user.email,
@@ -134,6 +136,9 @@ export const authOptions: AuthOptions = {
                             isAdmin: user.isAdmin ?? false,
                             isHost: user.isService ?? false,
                             isUser: user.isUser ?? true,
+                            activeRole,
+                            hasHostRole: Boolean(user.isService),
+                            hasGuestRole: Boolean(user.isUser ?? true),
                         }
                     } catch (err) {
                         console.error("[AUTH][OTP] Error verifying OTP:", err)
@@ -182,6 +187,8 @@ export const authOptions: AuthOptions = {
 
                     console.log("[AUTH] Successfully authenticated user with password:", user.email)
 
+                    const activeRole = (user.active_role as 'guest' | 'host') || (user.isService ? 'host' : 'guest')
+
                     return {
                         id: user.id,
                         email: user.email,
@@ -190,6 +197,9 @@ export const authOptions: AuthOptions = {
                         isAdmin: user.isAdmin ?? false,
                         isHost: user.isService ?? false,
                         isUser: user.isUser ?? true,
+                        activeRole,
+                        hasHostRole: Boolean(user.isService),
+                        hasGuestRole: Boolean(user.isUser ?? true),
                     }
                 } catch (error) {
                     console.error("[AUTH] Authentication error:", error);
@@ -229,6 +239,7 @@ export const authOptions: AuthOptions = {
                                 isAdmin: false,
                                 isUser: true,
                                 isService: false,
+                                active_role: 'guest',
                             })
                             .select()
                             .single()
@@ -248,6 +259,9 @@ export const authOptions: AuthOptions = {
                         token.isAdmin = dbUser.isAdmin ?? false
                         token.isHost = dbUser.isService ?? false
                         token.isUser = dbUser.isUser ?? true
+                        token.activeRole = dbUser.active_role || (dbUser.isService ? 'host' : 'guest')
+                        token.hasHostRole = dbUser.isService ?? false
+                        token.hasGuestRole = dbUser.isUser ?? true
 
                         // Сохраняем esia_sub и esia_verified_at (§4.1 диплома)
                         const esiaSub = user.id ?? null
@@ -277,6 +291,9 @@ export const authOptions: AuthOptions = {
                         token.isAdmin = user.isAdmin ?? false
                         token.isHost = user.isHost ?? false
                         token.isUser = user.isUser ?? true
+                        token.activeRole = user.activeRole || (user.isHost ? 'host' : 'guest')
+                        token.hasHostRole = user.hasHostRole ?? Boolean(user.isHost)
+                        token.hasGuestRole = user.hasGuestRole ?? Boolean(user.isUser ?? true)
                     }
                     return token
                 } catch (err) {
@@ -293,6 +310,9 @@ export const authOptions: AuthOptions = {
                 token.isAdmin = user.isAdmin
                 token.isHost = user.isHost
                 token.isUser = user.isUser
+                token.activeRole = user.activeRole || (user.isHost ? 'host' : 'guest')
+                token.hasHostRole = user.hasHostRole ?? Boolean(user.isHost)
+                token.hasGuestRole = user.hasGuestRole ?? Boolean(user.isUser ?? true)
             }
 
             if (trigger === 'update' && session?.user) {
@@ -302,9 +322,15 @@ export const authOptions: AuthOptions = {
                     token.image = session.user.image
                     token.picture = session.user.image
                 }
-                if (typeof session.user.isHost !== 'undefined') token.isHost = session.user.isHost
+                if (typeof session.user.isHost !== 'undefined') {
+                    token.isHost = session.user.isHost
+                    token.hasHostRole = session.user.isHost
+                }
                 if (typeof session.user.isAdmin !== 'undefined') token.isAdmin = session.user.isAdmin
                 if (typeof session.user.isUser !== 'undefined') token.isUser = session.user.isUser
+                if (typeof session.user.activeRole !== 'undefined') token.activeRole = session.user.activeRole
+                if (typeof session.user.hasHostRole !== 'undefined') token.hasHostRole = session.user.hasHostRole
+                if (typeof session.user.hasGuestRole !== 'undefined') token.hasGuestRole = session.user.hasGuestRole
             }
             return token
         },
@@ -317,6 +343,9 @@ export const authOptions: AuthOptions = {
                 session.user.isAdmin = token.isAdmin
                 session.user.isHost = token.isHost
                 session.user.isUser = token.isUser
+                session.user.activeRole = (token.activeRole as 'guest' | 'host') || (token.isHost ? 'host' : 'guest')
+                session.user.hasHostRole = token.hasHostRole ?? Boolean(token.isHost)
+                session.user.hasGuestRole = token.hasGuestRole ?? Boolean(token.isUser ?? true)
             }
             return session
         },

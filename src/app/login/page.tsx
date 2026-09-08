@@ -175,10 +175,16 @@ export default function LoginPage() {
                     redirect: false,
                 })
 
+                const sp = new URLSearchParams(window.location.search)
+                const rawCallbackUrl = sp.get('callbackUrl')
+                const redirectUrl = (rawCallbackUrl && rawCallbackUrl.startsWith('/') && !rawCallbackUrl.startsWith('//'))
+                    ? rawCallbackUrl
+                    : '/'
+
                 if (result?.error) {
                     dispatch({ type: 'setError', value: 'Неверный или просроченный код' })
                 } else if (result?.ok) {
-                    push('/')
+                    push(redirectUrl)
                 }
             } else {
                 const result = await signIn('credentials', {
@@ -187,10 +193,16 @@ export default function LoginPage() {
                     redirect: false,
                 })
 
+                const sp = new URLSearchParams(window.location.search)
+                const rawCallbackUrl = sp.get('callbackUrl')
+                const redirectUrl = (rawCallbackUrl && rawCallbackUrl.startsWith('/') && !rawCallbackUrl.startsWith('//'))
+                    ? rawCallbackUrl
+                    : '/'
+
                 if (result?.error) {
                     dispatch({ type: 'setError', value: 'Неверная почта или пароль' })
                 } else if (result?.ok) {
-                    push('/')
+                    push(redirectUrl)
                 }
             }
         } catch (err) {

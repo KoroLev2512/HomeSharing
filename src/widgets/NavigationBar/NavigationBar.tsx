@@ -24,6 +24,7 @@ import {
 import {useSession, signOut} from "next-auth/react";
 import {Burger} from "../../shared/ui/Burger";
 import Link from "next/link";
+import { MeService } from "@/shared/lib/meService";
 
 import styles from "./styles.module.scss";
 
@@ -69,21 +70,64 @@ export const NavigationBar = (): React.JSX.Element => {
     const hydrateMenuPage = useAppStore(state => state.hydrateMenuPage);
     const route = usePathname();
     const { replace, push } = useRouter();
-    const { data: session, status } = useSession();
+    const { data: session, status, update: updateSession } = useSession();
     const [isSigningOut, setIsSigningOut] = useState(false);
-    const isAuthenticated = status === 'authenticated' && !!session?.user;
-    const isHost = isAuthenticated && Boolean(session?.user?.isHost);
+    const [isSwitchingRole, setIsSwitchingRole] = useState(false);
 
-    const MenuItems: MenuItemProps[] = useMemo(() => compact([
-        {icon: <NavHomeIcon width={24} height={24} color="#000000" />, name: "Главная", href: "/listings"},
-        {icon: <NavFavoritesIcon width={24} height={24} color="#000000" />, name: "Избранное", href: "/favorites"},
-        isHost ? {icon: <HostCabinetIcon width={24} height={24} color="#000000" />, name: "Кабинет арендодателя", href: "/host/listings"} : null,
-        isAuthenticated ? {icon: <NavBookingsIcon width={24} height={24} color="#000000" />, name: "Бронирования", href: "/bookings"} : null,
-        isAuthenticated ? {icon: <NavMessagesIcon width={24} height={24} color="#000000" />, name: "Сообщения", href: "/messages"} : null,
-        isAuthenticated ? {icon: <NavNotificationsIcon width={24} height={24} color="#000000" />, name: "Уведомления", href: "/notifications"} : null,
-        isAuthenticated && session?.user?.isAdmin ? {icon: <AdminPanelIcon width={24} height={24} color="#000000" />, name: "Администрирование", href: "/admin"} : null,
-        isAuthenticated ? {icon: <SettingsIcon width={20} height={20} color="#000000" />, name: "Параметры", href: "/settings"} : null,
-    ]), [isAuthenticated, isHost]);
+    const isAuthenticated = status === 'authenticated' && !!session?.user;
+    const activeRole = (session?.user?.activeRole as 'guest' | 'host') || (session?.user?.isHost ? 'host' : 'guest');
+    const isHostActive = isAuthenticated && activeRole === 'host';
+
+    const handleRoleSwitch = async (targetRole: 'guest' | 'host') => {
+        if (isSwitchingRole || activeRole === targetRole) return;
+        setIsSwitchingRole(true);
+        try {
+            await MeService.switchActiveRole(targetRole);
+            await updateSession?.({
+                user: {
+                    ...session?.user,
+                    activeRole: targetRole,
+                    isHost: targetRole === 'host' ? true : session?.user?.isHost,
+                }
+            });
+        } catch (err) {
+            console.error('Failed to switch role in NavigationBar:', err);
+        } finally {
+            setIsSwitchingRole(false);
+        }
+    };
+
+    const MenuItems: MenuItemProps[] = useMemo(() => {
+        if (!isAuthenticated) {
+            return [
+                {icon: <NavHomeIcon width={24} height={24} color="#000000" />, name: "Главная", href: "/listings"},
+                {icon: <NavFavoritesIcon width={24} height={24} color="#000000" />, name: "Избранное", href: "/favorites"},
+            ];
+        }
+
+        if (isHostActive) {
+            return compact([
+                {icon: <NavHomeIcon width={24} height={24} color="#000000" />, name: "Главная", href: "/"},
+                {icon: <HostCabinetIcon width={24} height={24} color="#000000" />, name: "Кабинет арендодателя", href: "/host/listings"},
+                {icon: <NavBookingsIcon width={24} height={24} color="#000000" />, name: "Приглашения", href: "/host/invitations"},
+                {icon: <NavMessagesIcon width={24} height={24} color="#000000" />, name: "Сообщения", href: "/messages"},
+                {icon: <NavNotificationsIcon width={24} height={24} color="#000000" />, name: "Уведомления", href: "/notifications"},
+                session?.user?.isAdmin ? {icon: <AdminPanelIcon width={24} height={24} color="#000000" />, name: "Администрирование", href: "/admin"} : null,
+                {icon: <SettingsIcon width={20} height={20} color="#000000" />, name: "Параметры", href: "/settings"},
+            ]);
+        }
+
+        return compact([
+            {icon: <NavHomeIcon width={24} height={24} color="#000000" />, name: "Главная", href: "/"},
+            {icon: <NavHomeIcon width={24} height={24} color="#000000" />, name: "Каталог жилья", href: "/listings"},
+            {icon: <NavFavoritesIcon width={24} height={24} color="#000000" />, name: "Избранное", href: "/favorites"},
+            {icon: <NavBookingsIcon width={24} height={24} color="#000000" />, name: "Бронирования", href: "/bookings"},
+            {icon: <NavMessagesIcon width={24} height={24} color="#000000" />, name: "Сообщения", href: "/messages"},
+            {icon: <NavNotificationsIcon width={24} height={24} color="#000000" />, name: "Уведомления", href: "/notifications"},
+            session?.user?.isAdmin ? {icon: <AdminPanelIcon width={24} height={24} color="#000000" />, name: "Администрирование", href: "/admin"} : null,
+            {icon: <SettingsIcon width={20} height={20} color="#000000" />, name: "Параметры", href: "/settings"},
+        ]);
+    }, [isAuthenticated, isHostActive, session?.user?.isAdmin]);
 
     const homeHref = isAuthenticated ? "/" : "/listings";
 
@@ -239,9 +283,30 @@ export const NavigationBar = (): React.JSX.Element => {
                             <div className={styles.email}>
                                 {session.user.email}
                             </div>
-                            <div className={styles.role}>
-                                {session.user.isAdmin ? 'Администратор' :
-                                 session.user.isHost ? 'Арендодатель' : 'Гость'}
+                            <div className={styles.roleBadgeRow}>
+                                <span className={classNames(styles.roleBadge, { [styles.roleBadgeHost]: isHostActive })}>
+                                    {session.user.isAdmin ? '🛡️ Администратор' : (isHostActive ? '🏠 Владелец' : '👤 Гость')}
+                                </span>
+                            </div>
+                            <div className={styles.roleToggleContainer} aria-label="Переключение роли">
+                                <button
+                                    type="button"
+                                    className={classNames(styles.roleToggleBtn, { [styles.roleToggleBtnActive]: !isHostActive })}
+                                    onClick={() => handleRoleSwitch('guest')}
+                                    disabled={isSwitchingRole || !isHostActive}
+                                    title="Переключиться в сценарий Гостя"
+                                >
+                                    Гость
+                                </button>
+                                <button
+                                    type="button"
+                                    className={classNames(styles.roleToggleBtn, { [styles.roleToggleBtnActive]: isHostActive })}
+                                    onClick={() => handleRoleSwitch('host')}
+                                    disabled={isSwitchingRole || isHostActive}
+                                    title="Переключиться в сценарий Владельца"
+                                >
+                                    Владелец
+                                </button>
                             </div>
                             <button
                                 type="button"
