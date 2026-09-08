@@ -46,11 +46,14 @@ export interface IListingOwner {
     phoneMasked?: string;
 }
 
+export type ListingStatus = 'active' | 'occupied' | 'maintenance' | 'archived' | 'draft';
+
 export interface IListing {
     id: string;
     title: string;
     dealType: DealType;
     propertyType: PropertyType;
+    status?: ListingStatus;
     rooms: number;
     area: number;
     livingArea?: number;

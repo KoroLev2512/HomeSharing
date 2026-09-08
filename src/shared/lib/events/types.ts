@@ -25,6 +25,13 @@ export type EventType =
     // Пользователь
     | 'user.registered'
     | 'user.esia_verified'
+    | 'user.login_otp'
+    // Приглашения жильцов
+    | 'invitation.created'
+    | 'invitation.resent'
+    | 'invitation.accepted'
+    | 'invitation.declined'
+    | 'invitation.cancelled'
     // Цифровой доступ IoT (§4.3)
     | 'access.granted'
     | 'access.revoked'

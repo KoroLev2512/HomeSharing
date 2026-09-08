@@ -39,21 +39,119 @@ export const authOptions: AuthOptions = {
             name: "Credentials",
             credentials: {
                 email: { label: "Email", type: "email" },
-                password: { label: "Password", type: "password" }
+                password: { label: "Password", type: "password" },
+                otp: { label: "OTP", type: "text" },
             },
             async authorize(credentials) {
-                if (!credentials?.email || !credentials?.password) {
-                    console.error("[AUTH] Missing credentials")
+                if (!credentials) {
+                    console.error("[AUTH] Missing credentials object")
+                    return null
+                }
+
+                const email = credentials.email?.toLowerCase().trim()
+                if (!email) {
+                    console.error("[AUTH] Missing email")
+                    return null
+                }
+
+                const supabase = getServiceClient()
+
+                // Сценарий 1: Авторизация по одноразовому коду (OTP)
+                if (credentials.otp && credentials.otp.trim().length > 0) {
+                    const otpCode = credentials.otp.trim()
+                    const identifier = `otp:${email}`
+
+                    try {
+                        const { data: tokenRecord, error: tokenError } = await supabase
+                            .from('VerificationToken')
+                            .select('*')
+                            .eq('identifier', identifier)
+                            .maybeSingle()
+
+                        if (tokenError || !tokenRecord) {
+                            console.error("[AUTH][OTP] Verification token not found for:", email)
+                            return null
+                        }
+
+                        if (new Date(tokenRecord.expires) < new Date()) {
+                            console.error("[AUTH][OTP] Verification token expired for:", email)
+                            await supabase.from('VerificationToken').delete().eq('identifier', identifier)
+                            return null
+                        }
+
+                        const isOtpValid = await bcrypt.compare(otpCode, tokenRecord.token)
+                        if (!isOtpValid) {
+                            console.error("[AUTH][OTP] Invalid OTP code for:", email)
+                            return null
+                        }
+
+                        // Удаляем использованный токен
+                        await supabase.from('VerificationToken').delete().eq('identifier', identifier)
+
+                        // Ищем пользователя или автоматически создаём нового
+                        let { data: user } = await supabase
+                            .from('User')
+                            .select('*')
+                            .eq('email', email)
+                            .maybeSingle()
+
+                        if (!user) {
+                            const defaultName = email.split('@')[0]
+                            const { data: newUser, error: createError } = await supabase
+                                .from('User')
+                                .insert({
+                                    email,
+                                    name: defaultName,
+                                    password: null,
+                                    isAdmin: false,
+                                    isUser: true,
+                                    isService: false,
+                                })
+                                .select()
+                                .single()
+
+                            if (createError || !newUser) {
+                                console.error("[AUTH][OTP] Failed to auto-register user:", createError)
+                                return null
+                            }
+                            user = newUser
+                            console.log("[AUTH][OTP] New user auto-registered via OTP:", email)
+                        }
+
+                        void RentalEventLog.write({
+                            eventType: 'user.login_otp',
+                            aggregateType: 'user',
+                            aggregateId: user.id,
+                            actorUserId: user.id,
+                            payload: { email, method: 'email_otp' },
+                        })
+
+                        return {
+                            id: user.id,
+                            email: user.email,
+                            name: user.name,
+                            image: user.image,
+                            isAdmin: user.isAdmin ?? false,
+                            isHost: user.isService ?? false,
+                            isUser: user.isUser ?? true,
+                        }
+                    } catch (err) {
+                        console.error("[AUTH][OTP] Error verifying OTP:", err)
+                        return null
+                    }
+                }
+
+                // Сценарий 2: Авторизация по паролю
+                if (!credentials.password) {
+                    console.error("[AUTH] Missing password")
                     return null
                 }
 
                 try {
-                    const supabase = getServiceClient()
-
                     const { data: user, error } = await supabase
                         .from('User')
                         .select('*')
-                        .eq('email', credentials.email)
+                        .eq('email', email)
                         .maybeSingle()
 
                     if (error) {
@@ -62,12 +160,12 @@ export const authOptions: AuthOptions = {
                     }
 
                     if (!user) {
-                        console.error("[AUTH] User not found:", credentials.email)
+                        console.error("[AUTH] User not found:", email)
                         return null
                     }
 
                     if (!user.password) {
-                        console.error("[AUTH] User has no password:", credentials.email)
+                        console.error("[AUTH] User has no password (registered via OAuth or OTP):", email)
                         return null
                     }
 
@@ -78,11 +176,11 @@ export const authOptions: AuthOptions = {
                     )
 
                     if (!isPasswordValid) {
-                        console.error("[AUTH] Invalid password for user:", credentials.email)
+                        console.error("[AUTH] Invalid password for user:", email)
                         return null
                     }
 
-                    console.log("[AUTH] Successfully authenticated user:", user.email)
+                    console.log("[AUTH] Successfully authenticated user with password:", user.email)
 
                     return {
                         id: user.id,

@@ -1,6 +1,56 @@
 import { handle } from '@/shared/lib/bookingsService';
 
+export interface UserProfileData {
+    id: string;
+    email: string;
+    name: string | null;
+    image: string | null;
+    isAdmin: boolean;
+    isHost: boolean;
+    isUser: boolean;
+    firstName: string;
+    lastName: string;
+    middleName: string;
+    phone: string;
+    passport: string;
+    innIp: string;
+    kppOoo: string;
+    innOoo: string;
+    legalMode: 'ip' | 'ooo';
+    esiaSub?: string | null;
+    esiaVerifiedAt?: string | null;
+}
+
+export interface UserProfileUpdateInput {
+    firstName?: string;
+    lastName?: string;
+    middleName?: string;
+    phone?: string;
+    passport?: string;
+    innIp?: string;
+    kppOoo?: string;
+    innOoo?: string;
+    legalMode?: 'ip' | 'ooo';
+    isHost?: boolean;
+}
+
 export class MeService {
+    static async getProfile(): Promise<UserProfileData> {
+        const res = await fetch('/api/me');
+        const data = (await handle(res)) as { user: UserProfileData };
+        return data.user;
+    }
+
+    static async updateProfile(input: UserProfileUpdateInput): Promise<UserProfileData | null> {
+        const res = await fetch('/api/me', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(input),
+        });
+        const data = (await handle(res)) as { user: UserProfileData | null };
+        return data.user;
+    }
+
     static async setHost(isHost: boolean): Promise<void> {
         await handle(
             await fetch('/api/me', {

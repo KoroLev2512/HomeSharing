@@ -2,13 +2,15 @@ import { NextResponse } from 'next/server';
 import { loadSession } from '@/shared/lib/sessionGuards';
 import { HostListingsRepo, validateDraft } from '@/shared/lib/hostListingsRepo';
 
-export async function GET() {
+export async function GET(req: Request) {
     const session = await loadSession();
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     if (!session.isHost) return NextResponse.json({ error: 'Host access required' }, { status: 403 });
 
     try {
-        const listings = await HostListingsRepo.listOwnedBy(session.userId);
+        const { searchParams } = new URL(req.url);
+        const status = searchParams.get('status') || undefined;
+        const listings = await HostListingsRepo.listOwnedBy(session.userId, status);
         return NextResponse.json({ listings }, { status: 200 });
     } catch (e) {
         console.error('[GET /api/host/listings]', e);

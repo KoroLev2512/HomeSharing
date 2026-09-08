@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useReducer } from 'react'
+import { useEffect, useReducer, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { getProviders, signIn } from 'next-auth/react'
@@ -28,9 +28,14 @@ function oauthCallbackErrorMessage(code: string | null): string | null {
     return map[code] ?? map.Default
 }
 
+type AuthMode = 'password' | 'otp'
+
 type LoginState = {
     email: string
     password: string
+    otp: string
+    authMode: AuthMode
+    otpSent: boolean
     error: string
     oauthProviders: Record<string, ClientSafeProvider> | null
     isSubmitting: boolean
@@ -39,6 +44,9 @@ type LoginState = {
 const initialLoginState: LoginState = {
     email: '',
     password: '',
+    otp: '',
+    authMode: 'password',
+    otpSent: false,
     error: '',
     oauthProviders: null,
     isSubmitting: false,
@@ -47,6 +55,9 @@ const initialLoginState: LoginState = {
 type LoginAction =
     | { type: 'setEmail'; value: string }
     | { type: 'setPassword'; value: string }
+    | { type: 'setOtp'; value: string }
+    | { type: 'setAuthMode'; value: AuthMode }
+    | { type: 'setOtpSent'; value: boolean }
     | { type: 'setError'; value: string }
     | { type: 'clearError' }
     | { type: 'setOauthProviders'; value: Record<string, ClientSafeProvider> | null }
@@ -58,6 +69,12 @@ function loginReducer(state: LoginState, action: LoginAction): LoginState {
             return { ...state, email: action.value }
         case 'setPassword':
             return { ...state, password: action.value }
+        case 'setOtp':
+            return { ...state, otp: action.value }
+        case 'setAuthMode':
+            return { ...state, authMode: action.value, error: '', otp: '', otpSent: false }
+        case 'setOtpSent':
+            return { ...state, otpSent: action.value }
         case 'setError':
             return { ...state, error: action.value }
         case 'clearError':
@@ -74,6 +91,7 @@ function loginReducer(state: LoginState, action: LoginAction): LoginState {
 export default function LoginPage() {
     const [state, dispatch] = useReducer(loginReducer, initialLoginState)
     const { push } = useRouter()
+    const [timer, setTimer] = useState<number>(0)
 
     useEffect(() => {
         const sp = new URLSearchParams(window.location.search)
@@ -95,21 +113,85 @@ export default function LoginPage() {
         }
     }, [])
 
+    useEffect(() => {
+        if (timer <= 0) return
+        const interval = setInterval(() => {
+            setTimer((prev) => (prev > 0 ? prev - 1 : 0))
+        }, 1000)
+        return () => clearInterval(interval)
+    }, [timer])
+
+    const handleSendOtp = async () => {
+        const trimmedEmail = state.email.trim()
+        if (!trimmedEmail || !trimmedEmail.includes('@')) {
+            dispatch({ type: 'setError', value: 'Пожалуйста, введите корректный email' })
+            return
+        }
+
+        dispatch({ type: 'setSubmitting', value: true })
+        dispatch({ type: 'clearError' })
+
+        try {
+            const res = await fetch('/api/auth/otp/send', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email: trimmedEmail }),
+            })
+            const data = await res.json()
+            if (!res.ok) {
+                dispatch({ type: 'setError', value: data.error || 'Не удалось отправить код' })
+            } else {
+                dispatch({ type: 'setOtpSent', value: true })
+                setTimer(60)
+            }
+        } catch {
+            dispatch({ type: 'setError', value: 'Сетевая ошибка при отправке кода' })
+        } finally {
+            dispatch({ type: 'setSubmitting', value: false })
+        }
+    }
+
     const handleLogin = async (e: React.FormEvent) => {
         e.preventDefault()
         dispatch({ type: 'setSubmitting', value: true })
         dispatch({ type: 'clearError' })
-        try {
-            const result = await signIn('credentials', {
-                email: state.email,
-                password: state.password,
-                redirect: false,
-            })
 
-            if (result?.error) {
-                dispatch({ type: 'setError', value: 'Неверная почта или пароль' })
-            } else if (result?.ok) {
-                push('/')
+        try {
+            if (state.authMode === 'otp') {
+                if (!state.otpSent) {
+                    await handleSendOtp()
+                    return
+                }
+
+                if (!state.otp.trim()) {
+                    dispatch({ type: 'setError', value: 'Введите 6-значный код из письма' })
+                    dispatch({ type: 'setSubmitting', value: false })
+                    return
+                }
+
+                const result = await signIn('credentials', {
+                    email: state.email.trim(),
+                    otp: state.otp.trim(),
+                    redirect: false,
+                })
+
+                if (result?.error) {
+                    dispatch({ type: 'setError', value: 'Неверный или просроченный код' })
+                } else if (result?.ok) {
+                    push('/')
+                }
+            } else {
+                const result = await signIn('credentials', {
+                    email: state.email.trim(),
+                    password: state.password,
+                    redirect: false,
+                })
+
+                if (result?.error) {
+                    dispatch({ type: 'setError', value: 'Неверная почта или пароль' })
+                } else if (result?.ok) {
+                    push('/')
+                }
             }
         } catch (err) {
             dispatch({
@@ -149,7 +231,7 @@ export default function LoginPage() {
     }
 
     const visibleOAuth = supportedOAuthProviders.filter((p) => state.oauthProviders && state.oauthProviders[p.id])
-    const { email, password, error, isSubmitting } = state
+    const { email, password, otp, authMode, otpSent, error, isSubmitting } = state
 
     return (
         <div className={styles.wrapper}>
@@ -168,8 +250,35 @@ export default function LoginPage() {
                     </p>
                 </div>
 
+                <div className={styles.authTabs}>
+                    <button
+                        type="button"
+                        className={`${styles.authTab} ${authMode === 'password' ? styles.authTabActive : ''}`}
+                        onClick={() => dispatch({ type: 'setAuthMode', value: 'password' })}
+                    >
+                        По паролю
+                    </button>
+                    <button
+                        type="button"
+                        className={`${styles.authTab} ${authMode === 'otp' ? styles.authTabActive : ''}`}
+                        onClick={() => dispatch({ type: 'setAuthMode', value: 'otp' })}
+                    >
+                        По коду на email
+                    </button>
+                </div>
+
                 {error && (
                     <div className={styles.error}>{error}</div>
+                )}
+
+                {authMode === 'otp' && (
+                    <div className={styles.otpInfo}>
+                        {!otpSent ? (
+                            'Введите ваш email — мы отправим 6-значный код подтверждения. Если аккаунта ещё нет, он будет создан автоматически.'
+                        ) : (
+                            `Код отправлен на ${email}. Проверьте почту и введите код ниже.`
+                        )}
+                    </div>
                 )}
 
                 <form onSubmit={handleLogin} className={styles.form}>
@@ -180,34 +289,66 @@ export default function LoginPage() {
                         onChange={(e) => dispatch({ type: 'setEmail', value: e.target.value })}
                         placeholder="example@email.com"
                         required
-                        disabled={isSubmitting}
+                        disabled={isSubmitting || (authMode === 'otp' && otpSent)}
                         autoComplete="username"
                         size="medium"
                         state={isSubmitting ? "disabled" : error && email ? "error" : "enabled"}
-                        errorMessage={error && email ? "Неверная почта или пароль" : undefined}
                     />
 
-                    <Input
-                        label="Пароль"
-                        type="password"
-                        value={password}
-                        onChange={(e) => dispatch({ type: 'setPassword', value: e.target.value })}
-                        placeholder="••••••••"
-                        required
-                        disabled={isSubmitting}
-                        autoComplete="current-password"
-                        size="medium"
-                        showPasswordToggle={true}
-                        state={isSubmitting ? "disabled" : error && password ? "error" : "enabled"}
-                        errorMessage={error && password ? "Неверная почта или пароль" : undefined}
-                    />
+                    {authMode === 'password' ? (
+                        <Input
+                            label="Пароль"
+                            type="password"
+                            value={password}
+                            onChange={(e) => dispatch({ type: 'setPassword', value: e.target.value })}
+                            placeholder="••••••••"
+                            required
+                            disabled={isSubmitting}
+                            autoComplete="current-password"
+                            size="medium"
+                            showPasswordToggle={true}
+                            state={isSubmitting ? "disabled" : error && password ? "error" : "enabled"}
+                        />
+                    ) : otpSent ? (
+                        <>
+                            <Input
+                                label="Код подтверждения (6 цифр)"
+                                type="text"
+                                value={otp}
+                                onChange={(e) => dispatch({ type: 'setOtp', value: e.target.value.replace(/\D/g, '').slice(0, 6) })}
+                                placeholder="123456"
+                                required
+                                disabled={isSubmitting}
+                                autoComplete="one-time-code"
+                                size="medium"
+                                state={isSubmitting ? "disabled" : "enabled"}
+                            />
+                            <div className={styles.otpActions}>
+                                <span>Не пришёл код?</span>
+                                <button
+                                    type="button"
+                                    onClick={handleSendOtp}
+                                    disabled={timer > 0 || isSubmitting}
+                                    className={styles.resendBtn}
+                                >
+                                    {timer > 0 ? `Отправить снова через ${timer}с` : 'Отправить повторно'}
+                                </button>
+                            </div>
+                        </>
+                    ) : null}
 
                     <button
                         className={styles.loginButton}
                         type="submit"
                         disabled={isSubmitting}
                     >
-                        {isSubmitting ? 'Вход...' : 'Войти'}
+                        {isSubmitting
+                            ? 'Загрузка...'
+                            : authMode === 'otp'
+                            ? !otpSent
+                                ? 'Получить код на email'
+                                : 'Подтвердить и войти'
+                            : 'Войти'}
                     </button>
                 </form>
 
@@ -244,9 +385,11 @@ export default function LoginPage() {
                     </>
                 )}
 
-                <Link href="/forgot-password" className={styles.forgotPassword}>
-                    Забыли пароль?
-                </Link>
+                {authMode === 'password' && (
+                    <Link href="/forgot-password" className={styles.forgotPassword}>
+                        Забыли пароль?
+                    </Link>
+                )}
 
                 <div className={styles.separator}></div>
 

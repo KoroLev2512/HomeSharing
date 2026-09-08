@@ -80,6 +80,7 @@ export interface HostListingRow {
     rosreestr_status: RosreestrStatus | null;
     rosreestr_checked_at: string | null;
     rosreestr_data: RosreestrObjectData | null;
+    status?: string | null;
     created_at: string;
     updated_at: string;
 }
@@ -89,6 +90,7 @@ export const rowToListing = (row: HostListingRow): IListing => ({
     title: row.title,
     dealType: row.deal_type,
     propertyType: row.property_type,
+    status: (row.status as any) || 'active',
     rooms: Number(row.rooms),
     area: Number(row.area),
     livingArea: row.living_area != null ? Number(row.living_area) : undefined,
@@ -237,16 +239,23 @@ const draftToInsertRow = (draft: IListingDraft, userId: string, id?: string) => 
     owner_type: draft.ownerType,
     owner_phone_masked: draft.ownerPhoneMasked ?? null,
     cadastral_number: draft.cadastralNumber?.trim() || null,
+    status: 'active',
 });
 
 export class HostListingsRepo {
-    static async listOwnedBy(userId: string): Promise<IListing[]> {
+    static async listOwnedBy(userId: string, statusFilter?: string): Promise<IListing[]> {
         const supabase = getServiceClient();
-        const { data, error } = await supabase
+        let query = supabase
             .from('listings')
             .select('*')
             .eq('user_id', userId)
             .order('created_at', { ascending: false });
+
+        if (statusFilter && statusFilter !== 'all') {
+            query = query.eq('status', statusFilter);
+        }
+
+        const { data, error } = await query;
         if (error) throw error;
         return (data ?? []).map((row) => rowToListing(row as HostListingRow));
     }
@@ -277,8 +286,8 @@ export class HostListingsRepo {
     static async update(id: string, userId: string, draft: IListingDraft): Promise<IListing | null> {
         const supabase = getServiceClient();
         const row = draftToInsertRow(draft, userId, id);
-        // Don't override id; keep created_at and published_at as-is.
-        const { id: _id, ...patch } = row;
+        // Don't override id or status; keep created_at and published_at as-is.
+        const { id: _id, status: _status, ...patch } = row;
         const { data, error } = await supabase
             .from('listings')
             .update(patch)
@@ -288,6 +297,27 @@ export class HostListingsRepo {
             .maybeSingle();
         if (error) throw error;
         return data ? rowToListing(data as HostListingRow) : null;
+    }
+
+    static async setStatus(id: string, userId: string, status: string): Promise<IListing | null> {
+        const supabase = getServiceClient();
+        const { data, error } = await supabase
+            .from('listings')
+            .update({ status })
+            .eq('id', id)
+            .eq('user_id', userId)
+            .select('*')
+            .maybeSingle();
+        if (error) throw error;
+        return data ? rowToListing(data as HostListingRow) : null;
+    }
+
+    static async archive(id: string, userId: string): Promise<IListing | null> {
+        return this.setStatus(id, userId, 'archived');
+    }
+
+    static async unarchive(id: string, userId: string): Promise<IListing | null> {
+        return this.setStatus(id, userId, 'active');
     }
 
     static async delete(id: string, userId: string): Promise<boolean> {

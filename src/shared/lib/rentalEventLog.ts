@@ -28,7 +28,7 @@ export type NormalizationStatus =
 
 export interface RentalEventEntry {
     eventType:           EventType;
-    aggregateType:       'booking' | 'listing' | 'user' | 'access' | 'verification';
+    aggregateType:       'booking' | 'listing' | 'user' | 'access' | 'verification' | 'invitation';
     aggregateId:         string;
     correlationId?:      string;
     traceId?:            string;

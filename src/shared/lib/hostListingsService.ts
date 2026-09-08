@@ -3,8 +3,9 @@ import type { IListingDraft } from '@/shared/lib/hostListingsRepo';
 import { handle } from '@/shared/lib/bookingsService';
 
 export class HostListingsService {
-    static async list(): Promise<IListing[]> {
-        const data = (await handle(await fetch('/api/host/listings'))) as { listings: IListing[] };
+    static async list(status?: string): Promise<IListing[]> {
+        const url = status && status !== 'all' ? `/api/host/listings?status=${encodeURIComponent(status)}` : '/api/host/listings';
+        const data = (await handle(await fetch(url))) as { listings: IListing[] };
         return data.listings;
     }
 
@@ -13,6 +14,24 @@ export class HostListingsService {
             listing: IListing;
         };
         return data.listing;
+    }
+
+    static async setStatus(id: string, status: string): Promise<IListing> {
+        const res = await fetch(`/api/host/listings/${encodeURIComponent(id)}/status`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ status }),
+        });
+        const data = (await handle(res)) as { listing: IListing };
+        return data.listing;
+    }
+
+    static async archive(id: string): Promise<IListing> {
+        return this.setStatus(id, 'archived');
+    }
+
+    static async unarchive(id: string): Promise<IListing> {
+        return this.setStatus(id, 'active');
     }
 
     static async create(draft: IListingDraft): Promise<IListing> {

@@ -88,6 +88,36 @@ export default function SettingsPage(): React.JSX.Element | null {
     innOoo: "",
   });
 
+  const [profileSaving, setProfileSaving] = useState(false);
+  const [profileError, setProfileError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    MeService.getProfile()
+      .then((data) => {
+        if (cancelled || !data) return;
+        setForm((prev) => ({
+          ...prev,
+          firstName: data.firstName || prev.firstName,
+          lastName: data.lastName || prev.lastName,
+          middleName: data.middleName || prev.middleName,
+          phone: data.phone || prev.phone,
+          passport: data.passport || prev.passport,
+          innIp: data.innIp || prev.innIp,
+          kppOoo: data.kppOoo || prev.kppOoo,
+          innOoo: data.innOoo || prev.innOoo,
+          email: data.email || prev.email,
+        }));
+        if (data.legalMode) setLegalMode(data.legalMode);
+      })
+      .catch((err) => {
+        console.warn('Failed to load full profile:', err);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   useEffect(() => {
     setForm((prev) => ({
       ...prev,
@@ -103,11 +133,35 @@ export default function SettingsPage(): React.JSX.Element | null {
 
   const onChange = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => {
     setIsSaved(false);
+    setProfileError(null);
     setForm((prev) => ({ ...prev, [key]: e.target.value }));
   };
 
-  const handleSave = () => {
-    setIsSaved(true);
+  const handleSave = async () => {
+    setProfileSaving(true);
+    setProfileError(null);
+    setIsSaved(false);
+    try {
+      const updated = await MeService.updateProfile({
+        firstName: form.firstName,
+        lastName: form.lastName,
+        middleName: form.middleName,
+        phone: form.phone,
+        passport: form.passport,
+        innIp: form.innIp,
+        kppOoo: form.kppOoo,
+        innOoo: form.innOoo,
+        legalMode,
+      });
+      setIsSaved(true);
+      if (updated?.name) {
+        await updateSession?.({ user: { ...session?.user, name: updated.name } });
+      }
+    } catch (err) {
+      setProfileError(err instanceof Error ? err.message : 'Не удалось сохранить профиль');
+    } finally {
+      setProfileSaving(false);
+    }
   };
 
   const hasCustomAvatar = Boolean(
@@ -570,11 +624,17 @@ export default function SettingsPage(): React.JSX.Element | null {
         </section>
 
         <div className={styles.footer}>
-          <button type="button" className={styles.saveBtn} onClick={handleSave}>
-            Сохранить данные профиля
+          <button
+            type="button"
+            className={styles.saveBtn}
+            onClick={handleSave}
+            disabled={profileSaving}
+          >
+            {profileSaving ? "Сохранение..." : "Сохранить данные профиля"}
           </button>
+          {profileError && <div className={styles.hostError} style={{ marginTop: '0.5rem' }}>{profileError}</div>}
           {isSaved && <div className={styles.savedText}>Данные профиля успешно сохранены</div>}
-          {!isSaved && <div className={styles.savedTextPlaceholder} aria-hidden="true" />}
+          {!isSaved && !profileError && <div className={styles.savedTextPlaceholder} aria-hidden="true" />}
         </div>
       </div>
 

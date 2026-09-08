@@ -13,8 +13,9 @@ interface IProps {
 }
 
 const TABS = [
-    { href: '/host/listings', label: 'Мои объявления' },
+    { href: '/host/listings', label: 'Мои помещения' },
     { href: '/host/bookings', label: 'Заявки на бронирование' },
+    { href: '/host/invitations', label: 'Приглашения' },
 ];
 
 export const HostShell: React.FC<IProps> = ({ children }) => {

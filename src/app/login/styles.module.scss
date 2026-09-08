@@ -386,3 +386,82 @@
     text-decoration: underline;
   }
 }
+
+.authTabs {
+  display: flex;
+  width: 100%;
+  background: var(--Grey-100, #F0F0F0);
+  padding: 0.25rem;
+  border-radius: 0.625rem;
+  gap: 0.25rem;
+  margin-bottom: 0.5rem;
+}
+
+.authTab {
+  flex: 1;
+  padding: 0.5rem 0.75rem;
+  border: none;
+  background: transparent;
+  border-radius: 0.5rem;
+  font-family: Inter, sans-serif;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--Grey-600, #545454);
+  cursor: pointer;
+  transition: all 0.2s ease;
+
+  &:hover {
+    color: #000;
+  }
+}
+
+.authTabActive {
+  background: #FFF;
+  color: #000;
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.otpInfo {
+  width: 100%;
+  padding: 0.75rem 1rem;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+  color: #475569;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.otpActions {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.85rem;
+  color: #64748b;
+  margin-top: -0.25rem;
+}
+
+.resendBtn {
+  background: none;
+  border: none;
+  padding: 0;
+  color: #276EF1;
+  font-size: 0.85rem;
+  font-family: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  text-decoration: none;
+
+  &:hover:not(:disabled) {
+    text-decoration: underline;
+  }
+
+  &:disabled {
+    color: #94a3b8;
+    cursor: not-allowed;
+  }
+}
+

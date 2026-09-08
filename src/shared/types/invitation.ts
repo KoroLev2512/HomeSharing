@@ -1,0 +1,44 @@
+export type InvitationStatus = 'pending' | 'accepted' | 'declined' | 'cancelled' | 'expired';
+
+export type InvitationRole = 'tenant' | 'guest';
+
+export interface IInvitation {
+    id: string;
+    hostUserId: string;
+    listingId: string;
+    tenantEmail: string;
+    tenantName?: string | null;
+    tenantUserId?: string | null;
+    role: InvitationRole;
+    status: InvitationStatus;
+    token: string;
+    startDate?: string | null;
+    endDate?: string | null;
+    comment?: string | null;
+    expiresAt: string;
+    createdAt: string;
+    updatedAt: string;
+    listing?: {
+        id: string;
+        title: string;
+        address: string;
+        city: string;
+        price: number;
+        images?: string[];
+    } | null;
+    host?: {
+        id: string;
+        name: string | null;
+        email: string;
+    } | null;
+}
+
+export interface IInvitationCreateDraft {
+    listingId: string;
+    tenantEmail: string;
+    tenantName?: string;
+    role?: InvitationRole;
+    startDate?: string | null;
+    endDate?: string | null;
+    comment?: string | null;
+}
