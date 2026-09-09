@@ -41,17 +41,16 @@ const RATE_LIMIT_EXEMPT = new Set(['/api/health', '/api/metrics']);
 // ---------------------------------------------------------------------------
 const windowMap = new Map<string, { count: number; windowStart: number }>();
 
-function checkRateLimit(ip: string, isWriteApi: boolean): {
+function checkRateLimit(key: string, limit: number): {
     allowed: boolean;
     remaining: number;
     resetAt: number;
 } {
-    const limit = isWriteApi ? API_MAX : MAX_REQUESTS;
     const now   = Date.now();
-    const entry = windowMap.get(ip);
+    const entry = windowMap.get(key);
 
     if (!entry || now - entry.windowStart >= WINDOW_MS) {
-        windowMap.set(ip, { count: 1, windowStart: now });
+        windowMap.set(key, { count: 1, windowStart: now });
         return { allowed: true, remaining: limit - 1, resetAt: now + WINDOW_MS };
     }
 
@@ -85,7 +84,13 @@ export function proxy(req: NextRequest): NextResponse {
     const requestId = crypto.randomUUID();
 
     // --- Rate limiting ---
-    if (!RATE_LIMIT_EXEMPT.has(pathname)) {
+    const isDev = process.env.NODE_ENV !== 'production';
+    const isLocalhost =
+        req.nextUrl.hostname === 'localhost' ||
+        req.nextUrl.hostname === '127.0.0.1';
+
+    // In local development or on localhost, skip rate-limiting to avoid blocking HMR, StrictMode, and fast dev requests
+    if (!isDev && !isLocalhost && !RATE_LIMIT_EXEMPT.has(pathname)) {
         maybeEvict();
 
         const ip = (
@@ -94,12 +99,17 @@ export function proxy(req: NextRequest): NextResponse {
             '127.0.0.1'
         );
 
-        const isWriteApi =
+        const isWriteMethod = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method);
+        const isWriteApi = isWriteMethod && (
             pathname.startsWith('/api/bookings') ||
             pathname.startsWith('/api/host') ||
-            pathname.startsWith('/api/me');
+            pathname.startsWith('/api/me')
+        );
 
-        const { allowed, remaining, resetAt } = checkRateLimit(ip, isWriteApi);
+        const limit = isWriteApi ? API_MAX : MAX_REQUESTS;
+        const rateLimitKey = `${ip}:${isWriteApi ? 'write' : 'general'}`;
+
+        const { allowed, remaining, resetAt } = checkRateLimit(rateLimitKey, limit);
 
         if (!allowed) {
             return new NextResponse(
@@ -108,7 +118,7 @@ export function proxy(req: NextRequest): NextResponse {
                     status: 429,
                     headers: {
                         'Content-Type':           'application/json',
-                        'X-RateLimit-Limit':      String(isWriteApi ? API_MAX : MAX_REQUESTS),
+                        'X-RateLimit-Limit':      String(limit),
                         'X-RateLimit-Remaining':  '0',
                         'X-RateLimit-Reset':      String(Math.ceil(resetAt / 1000)),
                         'Retry-After':            String(Math.ceil((resetAt - Date.now()) / 1000)),
@@ -119,7 +129,7 @@ export function proxy(req: NextRequest): NextResponse {
 
         // Pass rate-limit headers downstream
         const res = addSecureHeaders(NextResponse.next(), requestId);
-        res.headers.set('X-RateLimit-Limit',     String(isWriteApi ? API_MAX : MAX_REQUESTS));
+        res.headers.set('X-RateLimit-Limit',     String(limit));
         res.headers.set('X-RateLimit-Remaining', String(remaining));
         res.headers.set('X-RateLimit-Reset',     String(Math.ceil(resetAt / 1000)));
         return res;

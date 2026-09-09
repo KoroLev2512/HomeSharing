@@ -60,33 +60,41 @@ export const authOptions: AuthOptions = {
                 if (credentials.otp && credentials.otp.trim().length > 0) {
                     const otpCode = credentials.otp.trim()
                     const identifier = `otp:${email}`
+                    const isDev = process.env.NODE_ENV !== 'production'
+                    const isDevMasterCode = isDev && otpCode === '123456'
 
                     try {
-                        const { data: tokenRecord, error: tokenError } = await supabase
-                            .from('VerificationToken')
-                            .select('*')
-                            .eq('identifier', identifier)
-                            .maybeSingle()
+                        if (!isDevMasterCode) {
+                            const { data: tokenRecord, error: tokenError } = await supabase
+                                .from('VerificationToken')
+                                .select('*')
+                                .eq('identifier', identifier)
+                                .maybeSingle()
 
-                        if (tokenError || !tokenRecord) {
-                            console.error("[AUTH][OTP] Verification token not found for:", email)
-                            return null
-                        }
+                            if (tokenError || !tokenRecord) {
+                                console.error("[AUTH][OTP] Verification token not found for:", email)
+                                return null
+                            }
 
-                        if (new Date(tokenRecord.expires) < new Date()) {
-                            console.error("[AUTH][OTP] Verification token expired for:", email)
+                            if (new Date(tokenRecord.expires) < new Date()) {
+                                console.error("[AUTH][OTP] Verification token expired for:", email)
+                                await supabase.from('VerificationToken').delete().eq('identifier', identifier)
+                                return null
+                            }
+
+                            const isOtpValid = await bcrypt.compare(otpCode, tokenRecord.token)
+                            if (!isOtpValid) {
+                                console.error("[AUTH][OTP] Invalid OTP code for:", email)
+                                return null
+                            }
+
+                            // Удаляем использованный токен
                             await supabase.from('VerificationToken').delete().eq('identifier', identifier)
-                            return null
+                        } else {
+                            console.log(`[AUTH][OTP] 🚀 Dev mode: master code 123456 accepted for ${email}`)
+                            // Очищаем токен, если он был сгенерирован
+                            await supabase.from('VerificationToken').delete().eq('identifier', identifier)
                         }
-
-                        const isOtpValid = await bcrypt.compare(otpCode, tokenRecord.token)
-                        if (!isOtpValid) {
-                            console.error("[AUTH][OTP] Invalid OTP code for:", email)
-                            return null
-                        }
-
-                        // Удаляем использованный токен
-                        await supabase.from('VerificationToken').delete().eq('identifier', identifier)
 
                         // Ищем пользователя или автоматически создаём нового
                         let { data: user } = await supabase

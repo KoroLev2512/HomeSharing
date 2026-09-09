@@ -30,6 +30,7 @@ export { LogoIcon } from "./LogoIcon";
 export { LogoutIcon } from "./LogoutIcon";
 export { MessageIcon } from "./MessageIcon";
 export { NavBookingsIcon } from "./NavBookingsIcon";
+export { NavCatalogIcon } from "./NavCatalogIcon";
 export { NavFavoritesIcon } from "./NavFavoritesIcon";
 export { NavHomeIcon } from "./NavHomeIcon";
 export { NavMessagesIcon } from "./NavMessagesIcon";

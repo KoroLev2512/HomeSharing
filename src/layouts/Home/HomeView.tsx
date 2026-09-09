@@ -16,7 +16,7 @@ export const HomeView: React.FC<Props> = ({ initialListings }) => {
 
     if (status === 'loading') {
         return (
-            <div style={{ maxWidth: '80rem', margin: '0 auto', padding: '3rem 1.5rem', color: '#64748b', textAlign: 'center' }}>
+            <div style={{ width: '100%', padding: '3rem 1.5rem', color: '#64748b', textAlign: 'center' }}>
                 Загрузка центра управления...
             </div>
         );

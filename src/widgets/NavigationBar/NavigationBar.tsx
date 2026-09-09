@@ -14,6 +14,7 @@ import {
     AdminPanelIcon,
     HostCabinetIcon,
     NavBookingsIcon,
+    NavCatalogIcon,
     NavFavoritesIcon,
     NavHomeIcon,
     NavMessagesIcon,
@@ -119,7 +120,7 @@ export const NavigationBar = (): React.JSX.Element => {
 
         return compact([
             {icon: <NavHomeIcon width={24} height={24} color="#000000" />, name: "Главная", href: "/"},
-            {icon: <NavHomeIcon width={24} height={24} color="#000000" />, name: "Каталог жилья", href: "/listings"},
+            {icon: <NavCatalogIcon width={24} height={24} color="#000000" />, name: "Каталог", href: "/listings"},
             {icon: <NavFavoritesIcon width={24} height={24} color="#000000" />, name: "Избранное", href: "/favorites"},
             {icon: <NavBookingsIcon width={24} height={24} color="#000000" />, name: "Бронирования", href: "/bookings"},
             {icon: <NavMessagesIcon width={24} height={24} color="#000000" />, name: "Сообщения", href: "/messages"},

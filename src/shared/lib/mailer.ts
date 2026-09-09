@@ -33,6 +33,15 @@ async function safelySendMail(options: nodemailer.SendMailOptions): Promise<void
 }
 
 export async function sendPasswordResetEmail(to: string, resetLink: string): Promise<void> {
+    if (!process.env.SMTP_HOST || !process.env.SMTP_USER) {
+        console.log(`\n==================== [DEV EMAIL MOCK] ====================`)
+        console.log(`📨 Получатель: ${to}`)
+        console.log(`📌 Тема: Сброс пароля — HomeSharing`)
+        console.log(`🔗 Ссылка для сброса: ${resetLink}`)
+        console.log(`ℹ️  (Для реальной отправки укажите SMTP_HOST, SMTP_USER, SMTP_PASS в .env.local)`)
+        console.log(`==========================================================\n`)
+    }
+
     await safelySendMail({
         from: defaultFrom,
         to,
@@ -107,6 +116,14 @@ export async function sendInvitationEmail(to: string, params: SendInvitationPara
         : params.startDate
         ? `с ${params.startDate}`
         : 'Бессрочно / по согласованию'
+
+    if (!process.env.SMTP_HOST || !process.env.SMTP_USER) {
+        console.log(`\n==================== [DEV INVITATION EMAIL] ====================`)
+        console.log(`📨 Получатель: ${to}`)
+        console.log(`🏠 Объект: ${params.propertyTitle}`)
+        console.log(`🔗 Ссылка приглашения: ${params.inviteLink}`)
+        console.log(`================================================================\n`)
+    }
 
     await safelySendMail({
         from: defaultFrom,

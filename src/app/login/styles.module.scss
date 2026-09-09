@@ -1,11 +1,13 @@
 .wrapper {
     display: flex;
     flex-direction: column;
-    justify-content: center;
+    justify-content: flex-start;
     align-items: center;
     width: 100%;
-    height: 100dvh;
+    min-height: 100dvh;
+    padding: max(2rem, calc(50dvh - 23.5rem)) 1rem 2rem;
     background-color: var(--Grey-50, #F7F7F7);
+    box-sizing: border-box;
 }
 
 .loginContainer {
@@ -58,6 +60,7 @@
   gap: 0.5rem;
   align-items: center;
   width: 100%;
+  min-height: 7.5rem;
 }
 
 .title {
@@ -80,6 +83,10 @@
   font-weight: 400;
   line-height: 1.5rem;
   margin: 0;
+  min-height: 4.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .error {
@@ -87,16 +94,25 @@
   color: #c33;
   padding: 0.75rem;
   border-radius: 0.375rem;
-  margin-bottom: 1.25rem;
+  margin: 0;
   text-align: center;
   border: 0.0625rem solid #fcc;
   width: 100%;
+  box-sizing: border-box;
 }
 
 .form {
   display: flex;
   flex-direction: column;
   align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.inputsBlock {
+  display: flex;
+  flex-direction: column;
   gap: 0.75rem;
   width: 100%;
   box-sizing: border-box;
@@ -250,6 +266,7 @@
   cursor: pointer;
   border: none;
   transition: opacity 0.2s;
+  margin-top: 0.5rem;
   
   &:hover:not(:disabled) {
     opacity: 0.9;
@@ -268,6 +285,7 @@
   width: 100%;
   height: 1.5rem;
   padding: 0;
+  margin-top: 0.25rem;
   
   span {
     color: var(--Black, #000);
@@ -285,6 +303,7 @@
   align-items: stretch;
   gap: 0.625rem;
   width: 100%;
+  margin-top: 0.25rem;
 }
 
 .oauthButton {
@@ -423,15 +442,66 @@
 }
 
 .otpInfo {
-  width: 100%;
-  padding: 0.75rem 1rem;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 0.5rem;
-  font-size: 0.875rem;
-  color: #475569;
-  line-height: 1.4;
+  color: var(--Grey-600, #545454);
   text-align: center;
+  font-family: Inter, sans-serif;
+  font-size: 1rem;
+  font-style: normal;
+  font-weight: 400;
+  line-height: 1.5rem;
+  margin: 0;
+  width: 100%;
+  padding: 0;
+  background: transparent;
+  border: none;
+}
+
+.copyEmailWrapper {
+  position: relative;
+  display: inline-block;
+}
+
+.copyEmailBtn {
+  display: inline;
+  background: none;
+  border: none;
+  padding: 0;
+  margin: 0;
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: 500;
+  line-height: inherit;
+  color: var(--Black, #000);
+  text-decoration: underline;
+  text-underline-offset: 0.15rem;
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+
+  &:hover {
+    opacity: 0.75;
+  }
+
+  &:active {
+    opacity: 0.6;
+  }
+}
+
+.copyTooltip {
+  position: absolute;
+  bottom: calc(100% + 0.35rem);
+  left: 50%;
+  transform: translateX(-50%);
+  background: #000;
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.25rem;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  z-index: 10;
 }
 
 .otpActions {
@@ -439,19 +509,31 @@
   width: 100%;
   justify-content: space-between;
   align-items: center;
-  font-size: 0.85rem;
-  color: #64748b;
+  color: var(--Black, #000);
+  font-family: Inter, sans-serif;
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1rem;
   margin-top: -0.25rem;
+
+  span {
+    color: var(--Black, #000);
+    font-family: Inter, sans-serif;
+    font-size: 0.875rem;
+    font-weight: 400;
+    line-height: 1rem;
+  }
 }
 
 .resendBtn {
   background: none;
   border: none;
   padding: 0;
-  color: #276EF1;
-  font-size: 0.85rem;
-  font-family: inherit;
-  font-weight: 500;
+  color: var(--Black, #000);
+  font-family: Inter, sans-serif;
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1rem;
   cursor: pointer;
   text-decoration: none;
 
@@ -460,7 +542,7 @@
   }
 
   &:disabled {
-    color: #94a3b8;
+    color: var(--Black, #000);
     cursor: not-allowed;
   }
 }

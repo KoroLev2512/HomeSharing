@@ -79,21 +79,10 @@ export const HostCommandCenter: React.FC<Props> = ({ userName }) => {
 
     return (
         <div className={styles.container}>
-            {/* Верхний блок: Приветствие и статус */}
-            <div className={styles.header}>
-                <div>
-                    <h1 className={styles.welcomeTitle}>
-                        Здравствуйте, {userName || 'Владелец'}!
-                    </h1>
-                    <p className={styles.welcomeSub}>
-                        Центр управления объектами недвижимости, заселениями и договорами
-                    </p>
-                </div>
-                <div className={styles.roleTag}>
-                    <span>🏠</span>
-                    <span>Кабинет арендодателя</span>
-                </div>
-            </div>
+            {/* Верхняя панель в стиле кабинета */}
+            <header className={styles.header}>
+                <h1 className={styles.title}>Центр управления</h1>
+            </header>
 
             {/* Панель быстрых действий */}
             <div className={styles.quickActionsBar}>
@@ -148,7 +137,7 @@ export const HostCommandCenter: React.FC<Props> = ({ userName }) => {
             <section className={styles.section}>
                 <div className={styles.sectionHeader}>
                     <h2>Ближайшие заселения и выселения</h2>
-                    <Link href="/host/bookings" className={styles.viewAllLink}>Все заявки →</Link>
+                    <Link href="/host/bookings" className={styles.viewAllLink}>Все заявки</Link>
                 </div>
 
                 {upcomingCheckins.length === 0 && upcomingCheckouts.length === 0 ? (
@@ -194,7 +183,7 @@ export const HostCommandCenter: React.FC<Props> = ({ userName }) => {
             <section className={styles.section}>
                 <div className={styles.sectionHeader}>
                     <h2>Активные заселения и договоры</h2>
-                    <Link href="/host/bookings" className={styles.viewAllLink}>Журнал бронирований →</Link>
+                    <Link href="/host/bookings" className={styles.viewAllLink}>Журнал бронирований</Link>
                 </div>
 
                 {activeStays.length === 0 ? (
@@ -258,7 +247,7 @@ export const HostCommandCenter: React.FC<Props> = ({ userName }) => {
             <section className={styles.section}>
                 <div className={styles.sectionHeader}>
                     <h2>Помещения владельца</h2>
-                    <Link href="/host/listings" className={styles.viewAllLink}>Все помещения ({listings.length}) →</Link>
+                    <Link href="/host/listings" className={styles.viewAllLink}>Все помещения ({listings.length})</Link>
                 </div>
 
                 {listings.length === 0 ? (

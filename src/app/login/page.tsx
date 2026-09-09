@@ -7,6 +7,12 @@ import { getProviders, signIn } from 'next-auth/react'
 import type { ClientSafeProvider } from 'next-auth/react'
 import Image from 'next/image'
 import { Input } from '@/widgets/Input'
+import {
+    InputOTP,
+    InputOTPGroup,
+    InputOTPSeparator,
+    InputOTPSlot,
+} from '@/widgets/InputOTP'
 import { supportedOAuthProviders, type SupportedOAuthProvider } from '@/shared/configs/authProviders'
 import { EsiaIcon } from '@/shared/icons/EsiaIcon'
 import styles from './styles.module.scss'
@@ -92,6 +98,25 @@ export default function LoginPage() {
     const [state, dispatch] = useReducer(loginReducer, initialLoginState)
     const { push } = useRouter()
     const [timer, setTimer] = useState<number>(0)
+    const [copiedEmail, setCopiedEmail] = useState<boolean>(false)
+
+    const handleCopyEmail = async () => {
+        if (!state.email) return
+        try {
+            await navigator.clipboard.writeText(state.email)
+            setCopiedEmail(true)
+            setTimeout(() => setCopiedEmail(false), 2000)
+        } catch {
+            const textArea = document.createElement('textarea')
+            textArea.value = state.email
+            document.body.appendChild(textArea)
+            textArea.select()
+            document.execCommand('copy')
+            document.body.removeChild(textArea)
+            setCopiedEmail(true)
+            setTimeout(() => setCopiedEmail(false), 2000)
+        }
+    }
 
     useEffect(() => {
         const sp = new URLSearchParams(window.location.search)
@@ -258,7 +283,9 @@ export default function LoginPage() {
                 <div className={styles.header}>
                     <h1 className={styles.title}>Войдите в аккаунт</h1>
                     <p className={styles.description}>
-                        Войдите в систему, чтобы получить доступ к панели управления, настройкам и объектам.
+                        {authMode === 'otp'
+                            ? 'Мы отправим 6-значный код подтверждения. Если аккаунта ещё нет, он будет создан автоматически.'
+                            : 'Войдите в систему, чтобы получить доступ к панели управления, настройкам и объектам.'}
                     </p>
                 </div>
 
@@ -275,7 +302,7 @@ export default function LoginPage() {
                         className={`${styles.authTab} ${authMode === 'otp' ? styles.authTabActive : ''}`}
                         onClick={() => dispatch({ type: 'setAuthMode', value: 'otp' })}
                     >
-                        По коду на email
+                        По коду на почту
                     </button>
                 </div>
 
@@ -283,71 +310,97 @@ export default function LoginPage() {
                     <div className={styles.error}>{error}</div>
                 )}
 
-                {authMode === 'otp' && (
+                {authMode === 'otp' && otpSent && (
                     <div className={styles.otpInfo}>
-                        {!otpSent ? (
-                            'Введите ваш email — мы отправим 6-значный код подтверждения. Если аккаунта ещё нет, он будет создан автоматически.'
-                        ) : (
-                            `Код отправлен на ${email}. Проверьте почту и введите код ниже.`
-                        )}
+                        Код отправлен на{' '}
+                        <span className={styles.copyEmailWrapper}>
+                            <button
+                                type="button"
+                                className={styles.copyEmailBtn}
+                                onClick={handleCopyEmail}
+                                title={copiedEmail ? 'Скопировано в буфер обмена' : 'Нажмите, чтобы скопировать'}
+                            >
+                                {email}
+                            </button>
+                            {copiedEmail && (
+                                <span className={styles.copyTooltip} role="status">
+                                    Скопировано!
+                                </span>
+                            )}
+                        </span>
+                        . Проверьте почту и введите код ниже.
                     </div>
                 )}
 
                 <form onSubmit={handleLogin} className={styles.form}>
-                    <Input
-                        label="Почта"
-                        type="email"
-                        value={email}
-                        onChange={(e) => dispatch({ type: 'setEmail', value: e.target.value })}
-                        placeholder="example@email.com"
-                        required
-                        disabled={isSubmitting || (authMode === 'otp' && otpSent)}
-                        autoComplete="username"
-                        size="medium"
-                        state={isSubmitting ? "disabled" : error && email ? "error" : "enabled"}
-                    />
-
-                    {authMode === 'password' ? (
+                    <div className={styles.inputsBlock}>
                         <Input
-                            label="Пароль"
-                            type="password"
-                            value={password}
-                            onChange={(e) => dispatch({ type: 'setPassword', value: e.target.value })}
-                            placeholder="••••••••"
+                            label="Почта"
+                            type="email"
+                            value={email}
+                            onChange={(e) => dispatch({ type: 'setEmail', value: e.target.value })}
+                            placeholder="example@email.com"
                             required
-                            disabled={isSubmitting}
-                            autoComplete="current-password"
+                            disabled={isSubmitting || (authMode === 'otp' && otpSent)}
+                            autoComplete="username"
                             size="medium"
-                            showPasswordToggle={true}
-                            state={isSubmitting ? "disabled" : error && password ? "error" : "enabled"}
+                            state={isSubmitting ? "disabled" : error && email ? "error" : "enabled"}
                         />
-                    ) : otpSent ? (
-                        <>
+
+                        {authMode === 'password' ? (
                             <Input
-                                label="Код подтверждения (6 цифр)"
-                                type="text"
-                                value={otp}
-                                onChange={(e) => dispatch({ type: 'setOtp', value: e.target.value.replace(/\D/g, '').slice(0, 6) })}
-                                placeholder="123456"
+                                label="Пароль"
+                                type="password"
+                                value={password}
+                                onChange={(e) => dispatch({ type: 'setPassword', value: e.target.value })}
+                                placeholder="••••••••"
                                 required
                                 disabled={isSubmitting}
-                                autoComplete="one-time-code"
+                                autoComplete="current-password"
                                 size="medium"
-                                state={isSubmitting ? "disabled" : "enabled"}
+                                showPasswordToggle={true}
+                                state={isSubmitting ? "disabled" : error && password ? "error" : "enabled"}
                             />
-                            <div className={styles.otpActions}>
-                                <span>Не пришёл код?</span>
-                                <button
-                                    type="button"
-                                    onClick={handleSendOtp}
-                                    disabled={timer > 0 || isSubmitting}
-                                    className={styles.resendBtn}
-                                >
-                                    {timer > 0 ? `Отправить снова через ${timer}с` : 'Отправить повторно'}
-                                </button>
-                            </div>
-                        </>
-                    ) : null}
+                        ) : otpSent ? (
+                            <>
+                                <div className={styles.inputContainer}>
+                                    <label className={styles.inputLabel}>Код подтверждения</label>
+                                    <InputOTP
+                                        id="otp-code"
+                                        maxLength={6}
+                                        value={otp}
+                                        onChange={(val) => dispatch({ type: 'setOtp', value: val })}
+                                        disabled={isSubmitting}
+                                        hasError={Boolean(error && otp)}
+                                        autoFocus
+                                    >
+                                        <InputOTPGroup>
+                                            <InputOTPSlot index={0} />
+                                            <InputOTPSlot index={1} />
+                                            <InputOTPSlot index={2} />
+                                        </InputOTPGroup>
+                                        <InputOTPSeparator />
+                                        <InputOTPGroup>
+                                            <InputOTPSlot index={3} />
+                                            <InputOTPSlot index={4} />
+                                            <InputOTPSlot index={5} />
+                                        </InputOTPGroup>
+                                    </InputOTP>
+                                </div>
+                                <div className={styles.otpActions}>
+                                    <span>Не пришёл код?</span>
+                                    <button
+                                        type="button"
+                                        onClick={handleSendOtp}
+                                        disabled={timer > 0 || isSubmitting}
+                                        className={styles.resendBtn}
+                                    >
+                                        {timer > 0 ? `Отправить снова через ${timer}с` : 'Отправить повторно'}
+                                    </button>
+                                </div>
+                            </>
+                        ) : null}
+                    </div>
 
                     <button
                         className={styles.loginButton}
@@ -358,7 +411,7 @@ export default function LoginPage() {
                             ? 'Загрузка...'
                             : authMode === 'otp'
                             ? !otpSent
-                                ? 'Получить код на email'
+                                ? 'Получить код'
                                 : 'Подтвердить и войти'
                             : 'Войти'}
                     </button>

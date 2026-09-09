@@ -284,9 +284,9 @@ $listing-hero-inner-max: lw.$listing-hero-inner-max;
 .mobileFiltersButton {
   display: none;
   align-items: center;
-  gap: 0.375rem;
+  gap: 0.5rem;
   height: 3rem;
-  padding: 0 1rem;
+  padding: 0 1.125rem;
   border-radius: 0.75rem;
   background: #fff;
   border: 0.0625rem solid #e2e2e2;
@@ -295,6 +295,44 @@ $listing-hero-inner-max: lw.$listing-hero-inner-max;
   color: #1a1a1a;
   cursor: pointer;
   font-family: inherit;
+  white-space: nowrap;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+
+  &:hover {
+    background: #f7f7f7;
+    border-color: #cfcfcf;
+  }
+}
+
+.mobileFiltersButtonActive {
+  background: #000;
+  color: #fff;
+  border-color: #000;
+
+  &:hover {
+    background: #1a1a1a;
+    border-color: #1a1a1a;
+  }
+}
+
+.filtersBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0 0.375rem;
+  border-radius: 62.4375rem;
+  background: #ff2525;
+  color: #fff;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.mobileFiltersButtonActive .filtersBadge {
+  background: #fff;
+  color: #000;
 }
 
 .contentRow {
@@ -313,6 +351,18 @@ $listing-hero-inner-max: lw.$listing-hero-inner-max;
 
 .sidebarMobileOpen {
   display: block;
+  animation: filterFadeIn 0.2s ease;
+}
+
+@keyframes filterFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-0.375rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .mainColumn {
@@ -514,10 +564,47 @@ $listing-hero-inner-max: lw.$listing-hero-inner-max;
   color: #5a5a5a;
 }
 
-@media (max-width: 64rem) {
+/* ── При наличии открытого навбара: кнопка фильтров на экранах < 1240px ── */
+@media (max-width: 77.49875rem) {
+  .root.withOpenNavbar {
+    .contentRow {
+      grid-template-columns: 1fr;
+      gap: 1rem;
+    }
+
+    .sidebar {
+      position: static;
+      display: none;
+    }
+
+    .sidebarMobileOpen {
+      display: block;
+    }
+
+    .mobileFiltersButton {
+      display: inline-flex;
+    }
+  }
+}
+
+/* ── При наличии закрытого навбара или без него: кнопка фильтров на экранах < 1024px ── */
+@media (max-width: 63.99875rem) {
   .contentRow {
-    grid-template-columns: 15rem minmax(0, 1fr);
+    grid-template-columns: 1fr;
     gap: 1rem;
+  }
+
+  .sidebar {
+    position: static;
+    display: none;
+  }
+
+  .sidebarMobileOpen {
+    display: block;
+  }
+
+  .mobileFiltersButton {
+    display: inline-flex;
   }
 }
 
@@ -544,38 +631,8 @@ $listing-hero-inner-max: lw.$listing-hero-inner-max;
     flex-wrap: wrap;
   }
 
-  .contentRow {
-    grid-template-columns: 1fr;
-  }
-
-  .searchInput {
-    flex-basis: 100%;
-  }
-
-  .sidebar {
-    position: static;
-    display: none;
-  }
-
-  .sidebarMobileOpen {
-    display: block;
-  }
-
-  .mobileFiltersButton {
-    display: inline-flex;
-  }
-
   .title {
     font-size: 1.5rem;
-  }
-
-  .searchInput {
-    flex: 1 1 0;
-    min-width: 0;
-  }
-
-  .mobileFiltersButton {
-    flex-basis: 100%;
   }
 
   /* ── Unauthenticated hero actions on mobile ── */
@@ -591,6 +648,18 @@ $listing-hero-inner-max: lw.$listing-hero-inner-max;
 
   .favoritesLink {
     padding: 0 0.625rem;
+  }
+}
+
+@media (max-width: 45rem) {
+  .searchInput {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .mobileFiltersButton {
+    flex-basis: 100%;
+    justify-content: center;
   }
 }
 

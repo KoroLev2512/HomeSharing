@@ -8,6 +8,7 @@ import { InvitationsService } from '@/shared/lib/invitationsService';
 import type { IBookingWithListing } from '@/shared/types/booking';
 import type { IInvitation } from '@/shared/types/invitation';
 import { formatPrice } from '@/shared/lib/formatListing';
+import { NavBookingsIcon } from '@/shared/icons';
 import styles from './home.module.scss';
 
 interface Props {
@@ -72,21 +73,16 @@ export const GuestCommandCenter: React.FC<Props> = ({ userName, userEmail }) => 
 
     return (
         <div className={styles.container}>
-            {/* Приветствие */}
-            <div className={styles.header}>
-                <div>
-                    <h1 className={styles.welcomeTitle}>
-                        Здравствуйте, {userName || 'Гость'}!
-                    </h1>
-                    <p className={styles.welcomeSub}>
-                        Центр управления бронированием, проживанием и цифровым доступом
-                    </p>
+            {/* Верхняя панель в стиле кабинета */}
+            <header className={styles.header}>
+                <h1 className={styles.title}>Центр управления</h1>
+                <div className={styles.headerActions}>
+                    <Link href="/bookings" className={styles.headerBtn}>
+                        <NavBookingsIcon width={18} height={18} color="#1a1a1a" />
+                        <span>Все бронирования</span>
+                    </Link>
                 </div>
-                <div className={styles.roleTag}>
-                    <span>👤</span>
-                    <span>Кабинет жильца</span>
-                </div>
-            </div>
+            </header>
 
             {/* Блок: Активное входящее приглашение */}
             {pendingInvitation && (
@@ -108,7 +104,7 @@ export const GuestCommandCenter: React.FC<Props> = ({ userName, userEmail }) => 
                         href={`/invitations/${pendingInvitation.token}`}
                         className={styles.invitationActionBtn}
                     >
-                        Посмотреть и принять приглашение →
+                        Посмотреть и принять приглашение
                     </Link>
                 </div>
             )}
@@ -117,7 +113,6 @@ export const GuestCommandCenter: React.FC<Props> = ({ userName, userEmail }) => 
             <section className={styles.section}>
                 <div className={styles.sectionHeader}>
                     <h2>Текущее проживание и статус заселения</h2>
-                    <Link href="/bookings" className={styles.viewAllLink}>Все бронирования →</Link>
                 </div>
 
                 {!activeOrUpcomingStay ? (
@@ -127,7 +122,7 @@ export const GuestCommandCenter: React.FC<Props> = ({ userName, userEmail }) => 
                             Найдите идеальное жилье в каталоге или примите приглашение от владельца.
                         </p>
                         <Link href="/listings" className={`${styles.quickActionBtn} ${styles.quickActionBtnPrimary}`}>
-                            Перейти в каталог объектов →
+                            Перейти в каталог объектов
                         </Link>
                     </div>
                 ) : (

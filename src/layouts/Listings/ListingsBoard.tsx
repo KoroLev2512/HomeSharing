@@ -22,6 +22,7 @@ import type {
 } from '@/shared/types/listing';
 import { dealLabelShort } from '@/shared/lib/formatListing';
 import { FilterIcon } from '@/shared/icons';
+import { useAppStore } from '@/shared/store/appStore';
 import styles from './styles.module.scss';
 
 const LCP_PRIORITY_COUNT = 3;
@@ -60,7 +61,19 @@ interface IProps {
 
 export const ListingsBoard: React.FC<IProps> = ({ initialData }) => {
     const { data: session, status } = useSession();
-    const isAuthenticated = status === 'authenticated';
+    const isAuthenticated = status === 'authenticated' && !!session?.user;
+    const menuPageIsOpen = useAppStore((state) => state.menuPageIsOpen);
+    const [mounted, setMounted] = useState(false);
+
+    useEffect(() => {
+        setMounted(true);
+    }, []);
+
+    // В NavigationBar состояние menuPageIsOpen=true означает styles.closedBar (свёрнутый навбар),
+    // а menuPageIsOpen=false означает полностью развёрнутый навбар (280px).
+    const isNavbarExpanded = !menuPageIsOpen;
+    const hasOpenNavbar = mounted && isAuthenticated && isNavbarExpanded;
+
     const { count: favoritesCount } = useFavorites();
     const [filters, setFilters] = useState<IListingsFilters>({});
     const [sort, setSort] = useState<ListingsSort>('new');
@@ -72,6 +85,15 @@ export const ListingsBoard: React.FC<IProps> = ({ initialData }) => {
     const [data, setData] = useState<IListingsResponse | null>(initialData ?? null);
     const [isLoading, setIsLoading] = useState<boolean>(!initialData);
     const [showFiltersMobile, setShowFiltersMobile] = useState(false);
+
+    const activeFiltersCount = useMemo(() => {
+        let count = 0;
+        if (filters.rooms && filters.rooms.length > 0) count += 1;
+        if (filters.priceMin !== undefined || filters.priceMax !== undefined) count += 1;
+        if (filters.areaMin !== undefined || filters.areaMax !== undefined) count += 1;
+        if (filters.city) count += 1;
+        return count;
+    }, [filters]);
 
     useEffect(() => {
         const saved = readSavedView();
@@ -142,7 +164,11 @@ export const ListingsBoard: React.FC<IProps> = ({ initialData }) => {
     }, [data]);
 
     return (
-        <div className={styles.root}>
+        <div
+            className={classNames(styles.root, {
+                [styles.withOpenNavbar]: hasOpenNavbar,
+            })}
+        >
             <div className={styles.heroBar}>
                 <div className={classNames(styles.heroBarInner, { [styles.heroBarInnerFull]: isAuthenticated })}>
                     <div className={styles.heroLeft}>
@@ -237,12 +263,22 @@ export const ListingsBoard: React.FC<IProps> = ({ initialData }) => {
                         </button>
                         <button
                             type="button"
-                            className={styles.mobileFiltersButton}
+                            className={classNames(styles.mobileFiltersButton, {
+                                [styles.mobileFiltersButtonActive]: showFiltersMobile,
+                            })}
                             onClick={() => setShowFiltersMobile((v) => !v)}
                             aria-label="Фильтры"
+                            aria-expanded={showFiltersMobile}
                         >
-                            <FilterIcon width={22} height={22} />
-                            Фильтры
+                            <FilterIcon
+                                width={20}
+                                height={20}
+                                color={showFiltersMobile ? '#ffffff' : '#1a1a1a'}
+                            />
+                            <span>Фильтры</span>
+                            {activeFiltersCount > 0 && (
+                                <span className={styles.filtersBadge}>{activeFiltersCount}</span>
+                            )}
                         </button>
                     </div>
                 </Section>
