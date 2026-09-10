@@ -1,6 +1,6 @@
 "use client";
 
-import React, {useMemo, useState, useEffect} from "react";
+import React, {useMemo, useState, useEffect, useRef} from "react";
 import Image from "next/image";
 import {Logotype} from "@/shared/ui/Logotype";
 import {Menu} from "@/widgets/Menu";
@@ -74,10 +74,39 @@ export const NavigationBar = (): React.JSX.Element => {
     const { data: session, status, update: updateSession } = useSession();
     const [isSigningOut, setIsSigningOut] = useState(false);
     const [isSwitchingRole, setIsSwitchingRole] = useState(false);
+    const [roleDropdownOpen, setRoleDropdownOpen] = useState(false);
+    const roleDropdownRef = useRef<HTMLDivElement>(null);
 
     const isAuthenticated = status === 'authenticated' && !!session?.user;
     const activeRole = (session?.user?.activeRole as 'guest' | 'host') || (session?.user?.isHost ? 'host' : 'guest');
     const isHostActive = isAuthenticated && activeRole === 'host';
+    const canSwitchRole = Boolean(session?.user?.isHost || session?.user?.hasHostRole || session?.user?.isAdmin);
+
+    useEffect(() => {
+        if (!roleDropdownOpen) return;
+        const handleClickOutside = (e: MouseEvent) => {
+            if (roleDropdownRef.current && !roleDropdownRef.current.contains(e.target as Node)) {
+                setRoleDropdownOpen(false);
+            }
+        };
+        const handleKeyDown = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') {
+                setRoleDropdownOpen(false);
+            }
+        };
+        document.addEventListener('mousedown', handleClickOutside);
+        document.addEventListener('keydown', handleKeyDown);
+        return () => {
+            document.removeEventListener('mousedown', handleClickOutside);
+            document.removeEventListener('keydown', handleKeyDown);
+        };
+    }, [roleDropdownOpen]);
+
+    useEffect(() => {
+        if (!menuPageIsOpen) {
+            setRoleDropdownOpen(false);
+        }
+    }, [menuPageIsOpen]);
 
     const handleRoleSwitch = async (targetRole: 'guest' | 'host') => {
         if (isSwitchingRole || activeRole === targetRole) return;
@@ -284,30 +313,93 @@ export const NavigationBar = (): React.JSX.Element => {
                             <div className={styles.email}>
                                 {session.user.email}
                             </div>
-                            <div className={styles.roleBadgeRow}>
-                                <span className={classNames(styles.roleBadge, { [styles.roleBadgeHost]: isHostActive })}>
-                                    {session.user.isAdmin ? '🛡️ Администратор' : (isHostActive ? '🏠 Владелец' : '👤 Гость')}
-                                </span>
-                            </div>
-                            <div className={styles.roleToggleContainer} aria-label="Переключение роли">
-                                <button
-                                    type="button"
-                                    className={classNames(styles.roleToggleBtn, { [styles.roleToggleBtnActive]: !isHostActive })}
-                                    onClick={() => handleRoleSwitch('guest')}
-                                    disabled={isSwitchingRole || !isHostActive}
-                                    title="Переключиться в сценарий Гостя"
-                                >
-                                    Гость
-                                </button>
-                                <button
-                                    type="button"
-                                    className={classNames(styles.roleToggleBtn, { [styles.roleToggleBtnActive]: isHostActive })}
-                                    onClick={() => handleRoleSwitch('host')}
-                                    disabled={isSwitchingRole || isHostActive}
-                                    title="Переключиться в сценарий Владельца"
-                                >
-                                    Владелец
-                                </button>
+                            <div className={styles.roleSelectorWrapper} ref={roleDropdownRef}>
+                                {canSwitchRole ? (
+                                    <button
+                                        type="button"
+                                        className={classNames(styles.roleTrigger, {
+                                            [styles.roleTriggerOpen]: roleDropdownOpen,
+                                        })}
+                                        onClick={() => setRoleDropdownOpen(prev => !prev)}
+                                        disabled={isSwitchingRole}
+                                        aria-haspopup="listbox"
+                                        aria-expanded={roleDropdownOpen}
+                                        aria-label="Сменить роль пользователя"
+                                    >
+                                        <span className={styles.roleLabel}>
+                                            {isHostActive ? 'Владелец' : 'Гость'}
+                                        </span>
+                                        <svg
+                                            className={classNames(styles.roleChevron, {
+                                                [styles.roleChevronOpen]: roleDropdownOpen,
+                                            })}
+                                            width="16"
+                                            height="16"
+                                            viewBox="0 0 24 24"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            strokeWidth="2"
+                                            strokeLinecap="round"
+                                            strokeLinejoin="round"
+                                            aria-hidden="true"
+                                        >
+                                            <polyline points="6 9 12 15 18 9" />
+                                        </svg>
+                                    </button>
+                                ) : (
+                                    <div className={styles.roleStaticLabel}>
+                                        {session.user.isAdmin ? 'Администратор' : (isHostActive ? 'Владелец' : 'Гость')}
+                                    </div>
+                                )}
+
+                                {canSwitchRole && roleDropdownOpen && (
+                                    <div className={styles.roleDropdownMenu} role="listbox" aria-label="Доступные роли">
+                                        <button
+                                            type="button"
+                                            role="option"
+                                            aria-selected={!isHostActive}
+                                            className={classNames(styles.roleDropdownItem, {
+                                                [styles.roleDropdownItemActive]: !isHostActive,
+                                            })}
+                                            onClick={() => {
+                                                if (isHostActive) {
+                                                    handleRoleSwitch('guest');
+                                                }
+                                                setRoleDropdownOpen(false);
+                                            }}
+                                            disabled={isSwitchingRole}
+                                        >
+                                            <span>Гость</span>
+                                            {!isHostActive && (
+                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                                    <polyline points="20 6 9 17 4 12" />
+                                                </svg>
+                                            )}
+                                        </button>
+                                        <button
+                                            type="button"
+                                            role="option"
+                                            aria-selected={isHostActive}
+                                            className={classNames(styles.roleDropdownItem, {
+                                                [styles.roleDropdownItemActive]: isHostActive,
+                                            })}
+                                            onClick={() => {
+                                                if (!isHostActive) {
+                                                    handleRoleSwitch('host');
+                                                }
+                                                setRoleDropdownOpen(false);
+                                            }}
+                                            disabled={isSwitchingRole}
+                                        >
+                                            <span>Владелец</span>
+                                            {isHostActive && (
+                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                                    <polyline points="20 6 9 17 4 12" />
+                                                </svg>
+                                            )}
+                                        </button>
+                                    </div>
+                                )}
                             </div>
                             <button
                                 type="button"

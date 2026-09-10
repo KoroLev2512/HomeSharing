@@ -724,16 +724,9 @@ export default function SettingsPage(): React.JSX.Element | null {
         <section className={styles.section}>
           <h2 className={styles.sectionTitle}>Активная роль и контекст работы</h2>
           <div className={styles.roleCard}>
-            <div className={styles.roleHeader}>
-              <div>
-                <p style={{ margin: '0 0 0.5rem', color: '#64748b', fontSize: '0.875rem' }}>
-                  Один аккаунт может одновременно выступать и как Гость, и как Владелец. Выберите активную роль:
-                </p>
-              </div>
-              <div className={`${styles.roleStatusPill} ${activeRole === 'host' ? styles.roleStatusPillActiveHost : styles.roleStatusPillActiveGuest}`}>
-                <span>●</span> {activeRole === 'host' ? 'Активен: Владелец' : 'Активен: Гость'}
-              </div>
-            </div>
+            <p className={styles.roleSubtext}>
+              Один аккаунт может одновременно выступать и как Гость, и как Владелец. Выберите активную роль:
+            </p>
 
             <div className={styles.roleSwitcherGrid} role="radiogroup" aria-label="Выбор активной роли">
               <button
