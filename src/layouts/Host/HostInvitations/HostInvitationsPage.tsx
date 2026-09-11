@@ -5,22 +5,16 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { InvitationsService } from '@/shared/lib/invitationsService';
 import { HostListingsService } from '@/shared/lib/hostListingsService';
-import type { IInvitation, InvitationStatus } from '@/shared/types/invitation';
+import { INVITATION_STATUS_LABELS, type IInvitation, type InvitationStatus } from '@/shared/types/invitation';
 import type { IListing } from '@/shared/types/listing';
 import styles from './invitations.module.scss';
 
-const STATUS_LABELS: Record<InvitationStatus, string> = {
-    pending: 'Ожидает ответа',
-    accepted: 'Принято',
-    declined: 'Отклонено',
-    cancelled: 'Отозвано',
-    expired: 'Истекло',
-};
-
 const TAB_FILTERS = [
     { key: 'all', label: 'Все' },
-    { key: 'pending', label: 'Ожидают' },
+    { key: 'pending', label: 'Отправленные' },
+    { key: 'opened', label: 'Открытые' },
     { key: 'accepted', label: 'Принятые' },
+    { key: 'draft', label: 'Черновики' },
     { key: 'declined', label: 'Отклонённые' },
     { key: 'cancelled', label: 'Отозванные' },
     { key: 'expired', label: 'Истёкшие' },
@@ -164,6 +158,8 @@ export const HostInvitationsPage: React.FC = () => {
 
     const getBadgeClass = (status: InvitationStatus) => {
         switch (status) {
+            case 'draft': return `${styles.badge} ${styles.badgeDraft}`;
+            case 'opened': return `${styles.badge} ${styles.badgeOpened}`;
             case 'accepted': return `${styles.badge} ${styles.badgeAccepted}`;
             case 'declined': return `${styles.badge} ${styles.badgeDeclined}`;
             case 'cancelled': return `${styles.badge} ${styles.badgeCancelled}`;
@@ -206,10 +202,21 @@ export const HostInvitationsPage: React.FC = () => {
                 ))}
             </div>
 
-            {error && <div className={styles.error}>{error}</div>}
+            {error && (
+                <div className={styles.error}>
+                    <span>{error}</span>
+                    <button type="button" className={styles.retryBtn} onClick={() => void loadData()}>
+                        Повторить попытку
+                    </button>
+                </div>
+            )}
             {successMessage && <div className={styles.success}>{successMessage}</div>}
 
-            {loading && <div style={{ textAlign: 'center', padding: '2rem', color: '#64748b' }}>Загрузка приглашений...</div>}
+            {loading && (
+                <div className={styles.loading}>
+                    Загрузка списка приглашений...
+                </div>
+            )}
 
             {!loading && invitations && invitations.length === 0 && (
                 <div className={styles.empty}>
@@ -257,21 +264,30 @@ export const HostInvitationsPage: React.FC = () => {
                                                 {inv.listing?.title || 'Помещение'}
                                             </Link>
                                             <div className={styles.propAddress}>
-                                                📍 {inv.listing?.city ? `${inv.listing.city}, ` : ''}{inv.listing?.address}
+                                                {inv.listing?.city ? `${inv.listing.city}, ` : ''}{inv.listing?.address}
                                             </div>
                                         </div>
                                     </div>
 
                                     <div className={styles.badges}>
                                         <span className={getBadgeClass(inv.status)}>
-                                            {STATUS_LABELS[inv.status] || inv.status}
+                                            {INVITATION_STATUS_LABELS[inv.status] || inv.status}
                                         </span>
                                     </div>
                                 </div>
 
                                 <div className={styles.tenantRow}>
                                     <div>
-                                        <strong>Жилец:</strong> {inv.tenantName ? `${inv.tenantName} (${inv.tenantEmail})` : inv.tenantEmail}
+                                        <strong>Арендатор:</strong> {inv.tenantName || 'Не указано'}
+                                    </div>
+                                    <div>
+                                        <strong>Email:</strong> {inv.tenantEmail}
+                                    </div>
+                                    <div>
+                                        <strong>Помещение:</strong>{' '}
+                                        <Link href={`/listings/${inv.listingId}`} style={{ color: 'inherit', textDecoration: 'underline' }}>
+                                            {inv.listing?.title || 'Помещение'}
+                                        </Link>
                                     </div>
                                     <div>
                                         <strong>Даты:</strong> {datesText}
@@ -290,33 +306,37 @@ export const HostInvitationsPage: React.FC = () => {
                                 <div className={styles.cardBottom}>
                                     <div className={styles.dateInfo}>
                                         Создано: {new Date(inv.createdAt).toLocaleDateString('ru-RU')}
-                                        {inv.status === 'pending' && (
+                                        {(inv.status === 'pending' || inv.status === 'opened') && (
                                             <span> · Действительно до: {new Date(inv.expiresAt).toLocaleDateString('ru-RU')}</span>
                                         )}
                                     </div>
 
                                     <div className={styles.actions}>
+                                        <Link href={`/host/invitations/${inv.id}`} className={styles.detailsBtn}>
+                                            Открыть карточку
+                                        </Link>
+
                                         <button
                                             type="button"
                                             onClick={() => handleCopyLink(inv.token)}
                                             className={styles.actionBtn}
                                             title="Скопировать ссылку для жильца"
                                         >
-                                            📋 Копировать ссылку
+                                            Копировать ссылку
                                         </button>
 
-                                        {(inv.status === 'pending' || inv.status === 'expired') && (
+                                        {(inv.status === 'pending' || inv.status === 'opened' || inv.status === 'expired') && (
                                             <button
                                                 type="button"
                                                 onClick={() => handleResend(inv.id)}
                                                 disabled={pendingId === inv.id}
                                                 className={styles.actionBtn}
                                             >
-                                                {pendingId === inv.id ? 'Отправка...' : '✉️ Отправить повторно'}
+                                                {pendingId === inv.id ? 'Отправка...' : 'Отправить повторно'}
                                             </button>
                                         )}
 
-                                        {inv.status === 'pending' && (
+                                        {(inv.status === 'pending' || inv.status === 'opened') && (
                                             <button
                                                 type="button"
                                                 onClick={() => handleCancel(inv.id)}

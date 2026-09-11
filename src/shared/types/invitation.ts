@@ -1,4 +1,14 @@
-export type InvitationStatus = 'pending' | 'accepted' | 'declined' | 'cancelled' | 'expired';
+export type InvitationStatus = 'draft' | 'pending' | 'opened' | 'accepted' | 'declined' | 'cancelled' | 'expired';
+
+export const INVITATION_STATUS_LABELS: Record<InvitationStatus, string> = {
+    draft: 'Черновик',
+    pending: 'Отправлено',
+    opened: 'Открыто',
+    accepted: 'Принято',
+    declined: 'Отклонено',
+    cancelled: 'Отозвано',
+    expired: 'Истекло',
+};
 
 export type InvitationRole = 'tenant' | 'guest';
 

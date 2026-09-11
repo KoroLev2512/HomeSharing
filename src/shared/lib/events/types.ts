@@ -29,8 +29,14 @@ export type EventType =
     | 'user.role_switched'
     | 'user.passport_uploaded'
     | 'user.passport_removed'
+    // Онбординг гостя и верификация (Epic 4)
+    | 'guest.passport_submitted'
+    | 'guest.onboarding_completed'
+    | 'guest.document_uploaded'
+    | 'guest.document_removed'
     // Приглашения жильцов
     | 'invitation.created'
+    | 'invitation.opened'
     | 'invitation.resent'
     | 'invitation.accepted'
     | 'invitation.declined'

@@ -38,7 +38,7 @@ interface InvitationRow {
 
 const rowToInvitation = (row: InvitationRow): IInvitation => {
     let computedStatus = row.status as InvitationStatus;
-    if (computedStatus === 'pending' && new Date(row.expires_at) < new Date()) {
+    if ((computedStatus === 'pending' || computedStatus === 'opened') && new Date(row.expires_at) < new Date()) {
         computedStatus = 'expired';
     }
 
@@ -197,6 +197,19 @@ export class InvitationsRepo {
         return (data ?? []).map((row) => rowToInvitation(row as InvitationRow));
     }
 
+    static async getById(id: string, hostUserId: string): Promise<IInvitation | null> {
+        const supabase = getServiceClient();
+        const { data, error } = await supabase
+            .from('invitations')
+            .select('*, listings:listing_id(id, title, address, city, price, images), host:host_user_id(id, name, email)')
+            .eq('id', id)
+            .eq('host_user_id', hostUserId)
+            .maybeSingle();
+
+        if (error || !data) return null;
+        return rowToInvitation(data as InvitationRow);
+    }
+
     static async getByToken(token: string): Promise<IInvitation | null> {
         const supabase = getServiceClient();
         const { data, error } = await supabase
@@ -206,6 +219,29 @@ export class InvitationsRepo {
             .maybeSingle();
 
         if (error || !data) return null;
+
+        // Если статус pending и срок не истёк — фиксируем открытие приглашения
+        if (data.status === 'pending' && new Date(data.expires_at) >= new Date()) {
+            const now = new Date().toISOString();
+            await supabase
+                .from('invitations')
+                .update({ status: 'opened', updated_at: now })
+                .eq('id', data.id);
+            data.status = 'opened';
+            data.updated_at = now;
+
+            void RentalEventLog.write({
+                eventType: 'invitation.opened',
+                aggregateType: 'invitation',
+                aggregateId: data.id,
+                actorUserId: data.tenant_email,
+                payload: {
+                    listingId: data.listing_id,
+                    openedAt: now,
+                },
+            });
+        }
+
         return rowToInvitation(data as InvitationRow);
     }
 
@@ -294,7 +330,7 @@ export class InvitationsRepo {
         const existing = await this.getByToken(token);
         if (!existing) throw new Error('Приглашение не найдено');
 
-        if (existing.status !== 'pending') {
+        if (existing.status !== 'pending' && existing.status !== 'opened') {
             throw new Error(`Приглашение не может быть принято (текущий статус: ${existing.status})`);
         }
 
@@ -347,7 +383,7 @@ export class InvitationsRepo {
         const existing = await this.getByToken(token);
         if (!existing) throw new Error('Приглашение не найдено');
 
-        if (existing.status !== 'pending') {
+        if (existing.status !== 'pending' && existing.status !== 'opened') {
             throw new Error(`Приглашение не может быть отклонено (текущий статус: ${existing.status})`);
         }
 

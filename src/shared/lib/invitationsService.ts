@@ -8,6 +8,12 @@ export class InvitationsService {
         return data.invitations;
     }
 
+    static async getHostInvitationById(id: string): Promise<IInvitation> {
+        const res = await fetch(`/api/host/invitations/${encodeURIComponent(id)}`);
+        const data = (await handle(res)) as { invitation: IInvitation };
+        return data.invitation;
+    }
+
     static async getMyInvitations(): Promise<IInvitation[]> {
         const data = (await handle(await fetch('/api/invitations/my'))) as { invitations: IInvitation[] };
         return data.invitations;

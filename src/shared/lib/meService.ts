@@ -16,8 +16,17 @@ export interface UserProfileData {
     middleName: string;
     phone: string;
     passport: string;
+    birthDate?: string;
+    passportSeries?: string;
+    passportNumber?: string;
+    passportIssuedBy?: string;
+    passportDepartmentCode?: string;
+    passportIssuedDate?: string;
+    registrationAddress?: string;
     passportFileUrl?: string | null;
     passportFileName?: string | null;
+    additionalDocumentUrl?: string | null;
+    additionalDocumentName?: string | null;
     innIp: string;
     kppOoo: string;
     innOoo: string;
@@ -32,6 +41,15 @@ export interface UserProfileUpdateInput {
     middleName?: string;
     phone?: string;
     passport?: string;
+    birthDate?: string;
+    passportSeries?: string;
+    passportNumber?: string;
+    passportIssuedBy?: string;
+    passportDepartmentCode?: string;
+    passportIssuedDate?: string;
+    registrationAddress?: string;
+    additionalDocumentUrl?: string | null;
+    additionalDocumentName?: string | null;
     innIp?: string;
     kppOoo?: string;
     innOoo?: string;
@@ -104,6 +122,25 @@ export class MeService {
     static async removePassportDocument(): Promise<void> {
         await handle(
             await fetch('/api/me/documents/passport', {
+                method: 'DELETE',
+            }),
+        );
+    }
+
+    static async uploadAdditionalDocument(file: File): Promise<{ additionalDocumentUrl: string; additionalDocumentName: string }> {
+        const form = new FormData();
+        form.append('file', file);
+        const res = await fetch('/api/me/documents/additional', {
+            method: 'POST',
+            body: form,
+        });
+        const data = (await handle(res)) as { additionalDocumentUrl: string; additionalDocumentName: string };
+        return data;
+    }
+
+    static async removeAdditionalDocument(): Promise<void> {
+        await handle(
+            await fetch('/api/me/documents/additional', {
                 method: 'DELETE',
             }),
         );

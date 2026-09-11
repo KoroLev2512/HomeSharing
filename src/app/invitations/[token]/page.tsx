@@ -189,8 +189,11 @@ export default function InvitationTokenPage({
                             <p>
                                 {successMessage || 'Вы успешно приняли приглашение. Доступ к помещению и бронированию сохранён в вашем кабинете.'}
                             </p>
-                            <div style={{ marginTop: '0.75rem' }}>
-                                <Link href="/bookings" className={styles.primaryBtn}>
+                            <div style={{ marginTop: '0.75rem', display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+                                <Link href={`/onboarding/guest?invitationToken=${token}`} className={styles.primaryBtn}>
+                                    Заполнить данные для договора
+                                </Link>
+                                <Link href="/bookings" className={styles.secondaryBtn}>
                                     Перейти в мои бронирования
                                 </Link>
                             </div>
