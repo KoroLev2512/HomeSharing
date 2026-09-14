@@ -12,6 +12,15 @@ export const INVITATION_STATUS_LABELS: Record<InvitationStatus, string> = {
 
 export type InvitationRole = 'tenant' | 'guest';
 
+export interface IInvitationStatusHistoryItem {
+    id: string;
+    eventType: string;
+    title: string;
+    occurredAt: string;
+    description?: string;
+    actorUserId?: string | null;
+}
+
 export interface IInvitation {
     id: string;
     hostUserId: string;
@@ -25,6 +34,11 @@ export interface IInvitation {
     startDate?: string | null;
     endDate?: string | null;
     comment?: string | null;
+    price?: number | null;
+    deposit?: number | null;
+    prepayment?: number | null;
+    contractSigned?: boolean;
+    history?: IInvitationStatusHistoryItem[];
     expiresAt: string;
     createdAt: string;
     updatedAt: string;
@@ -51,4 +65,7 @@ export interface IInvitationCreateDraft {
     startDate?: string | null;
     endDate?: string | null;
     comment?: string | null;
+    price?: number | null;
+    deposit?: number | null;
+    prepayment?: number | null;
 }

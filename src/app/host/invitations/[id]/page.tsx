@@ -53,9 +53,9 @@ export default function HostInvitationDetailPage(props: {
         setError(null);
         try {
             const updated = await InvitationsService.resend(invitation.id);
-            setInvitation(updated);
             setSuccessMessage('Приглашение отправлено повторно');
             setTimeout(() => setSuccessMessage(null), 4000);
+            await loadData();
         } catch (err) {
             setError(err instanceof Error ? err.message : 'Не удалось отправить приглашение повторно');
         } finally {
@@ -65,14 +65,24 @@ export default function HostInvitationDetailPage(props: {
 
     const handleCancel = async () => {
         if (!invitation) return;
-        if (!window.confirm('Отозвать это приглашение? Ссылка станет недействительной.')) return;
+
+        if (invitation.contractSigned) {
+            setError('Невозможно отозвать приглашение: договор аренды уже подписан.');
+            return;
+        }
+
+        const confirmed = window.confirm(
+            'Вы уверены, что хотите отозвать это приглашение? Ссылка станет недействительной, а действие приглашения прекратится.'
+        );
+        if (!confirmed) return;
+
         setActionLoading(true);
         setError(null);
         try {
-            const updated = await InvitationsService.cancel(invitation.id);
-            setInvitation(updated);
-            setSuccessMessage('Приглашение отозвано');
+            await InvitationsService.cancel(invitation.id);
+            setSuccessMessage('Приглашение успешно отозвано');
             setTimeout(() => setSuccessMessage(null), 4000);
+            await loadData();
         } catch (err) {
             setError(err instanceof Error ? err.message : 'Не удалось отозвать приглашение');
         } finally {
@@ -146,6 +156,20 @@ export default function HostInvitationDetailPage(props: {
         ? `с ${invitation.startDate}`
         : 'Без точных дат';
 
+    const priceText = invitation.price != null
+        ? `${invitation.price.toLocaleString('ru-RU')} ₽ / месяц`
+        : '—';
+
+    const depositText = invitation.deposit != null && invitation.deposit > 0
+        ? `${invitation.deposit.toLocaleString('ru-RU')} ₽`
+        : 'Без залога';
+
+    const prepaymentText = invitation.prepayment != null && invitation.prepayment > 0
+        ? `${invitation.prepayment.toLocaleString('ru-RU')} ₽`
+        : 'Без предоплаты';
+
+    const canCancel = (invitation.status === 'pending' || invitation.status === 'opened') && !invitation.contractSigned;
+
     return (
         <div className={styles.container}>
             <Link href="/host/invitations" className={styles.backLink}>
@@ -173,16 +197,16 @@ export default function HostInvitationDetailPage(props: {
             {successMessage && <div className={styles.success}>{successMessage}</div>}
 
             <div className={styles.sections}>
-                {/* Арендатор */}
+                {/* 1. Данные арендатора */}
                 <section className={styles.section}>
                     <h2 className={styles.sectionTitle}>Арендатор</h2>
                     <div className={styles.grid2}>
                         <div className={styles.fieldItem}>
-                            <span className={styles.fieldLabel}>Имя</span>
+                            <span className={styles.fieldLabel}>Имя арендатора</span>
                             <span className={styles.fieldValue}>{invitation.tenantName || 'Не указано'}</span>
                         </div>
                         <div className={styles.fieldItem}>
-                            <span className={styles.fieldLabel}>Email</span>
+                            <span className={styles.fieldLabel}>Email арендатора</span>
                             <span className={styles.fieldValue}>{invitation.tenantEmail}</span>
                         </div>
                         <div className={styles.fieldItem}>
@@ -192,15 +216,15 @@ export default function HostInvitationDetailPage(props: {
                             </span>
                         </div>
                         <div className={styles.fieldItem}>
-                            <span className={styles.fieldLabel}>Статус регистрации</span>
+                            <span className={styles.fieldLabel}>Статус аккаунта</span>
                             <span className={styles.fieldValue}>
-                                {invitation.tenantUserId ? 'Привязан к аккаунту' : 'Ожидает регистрации / авторизации'}
+                                {invitation.tenantUserId ? 'Привязан к аккаунту' : 'Не зарегистрирован'}
                             </span>
                         </div>
                     </div>
                 </section>
 
-                {/* Помещение */}
+                {/* 2. Данные помещения */}
                 <section className={styles.section}>
                     <h2 className={styles.sectionTitle}>Помещение</h2>
                     <div className={styles.grid2}>
@@ -223,14 +247,29 @@ export default function HostInvitationDetailPage(props: {
                     )}
                 </section>
 
-                {/* Сроки и условия */}
+                {/* 3. Условия проживания */}
                 <section className={styles.section}>
-                    <h2 className={styles.sectionTitle}>Сроки и условия</h2>
-                    <div className={styles.grid3}>
+                    <h2 className={styles.sectionTitle}>Условия проживания</h2>
+                    <div className={styles.grid4}>
                         <div className={styles.fieldItem}>
                             <span className={styles.fieldLabel}>Даты проживания</span>
                             <span className={styles.fieldValue}>{datesText}</span>
                         </div>
+                        <div className={styles.fieldItem}>
+                            <span className={styles.fieldLabel}>Стоимость проживания</span>
+                            <span className={styles.fieldValue}>{priceText}</span>
+                        </div>
+                        <div className={styles.fieldItem}>
+                            <span className={styles.fieldLabel}>Залог</span>
+                            <span className={styles.fieldValue}>{depositText}</span>
+                        </div>
+                        <div className={styles.fieldItem}>
+                            <span className={styles.fieldLabel}>Предоплата</span>
+                            <span className={styles.fieldValue}>{prepaymentText}</span>
+                        </div>
+                    </div>
+
+                    <div className={styles.grid2} style={{ marginTop: '0.5rem' }}>
                         <div className={styles.fieldItem}>
                             <span className={styles.fieldLabel}>Создано</span>
                             <span className={styles.fieldValue}>
@@ -245,38 +284,77 @@ export default function HostInvitationDetailPage(props: {
                         </div>
                     </div>
 
-                    {invitation.comment && (
-                        <div className={styles.fieldItem}>
-                            <span className={styles.fieldLabel}>Сообщение от владельца</span>
-                            <div className={styles.comment}>{invitation.comment}</div>
+                    <div className={styles.fieldItem} style={{ marginTop: '0.5rem' }}>
+                        <span className={styles.fieldLabel}>Комментарий</span>
+                        <div className={styles.comment}>
+                            {invitation.comment || 'Комментарий отсутствует'}
+                        </div>
+                    </div>
+                </section>
+
+                {/* 4. История изменений статусов */}
+                <section className={styles.section}>
+                    <h2 className={styles.sectionTitle}>История изменений статусов</h2>
+                    {invitation.history && invitation.history.length > 0 ? (
+                        <div className={styles.timeline}>
+                            {invitation.history.map((h) => (
+                                <div key={h.id} className={styles.timelineItem}>
+                                    <div className={styles.timelineHead}>
+                                        <span className={styles.timelineTitle}>{h.title}</span>
+                                        <span className={styles.timelineDate}>
+                                            {new Date(h.occurredAt).toLocaleString('ru-RU')}
+                                        </span>
+                                    </div>
+                                    {h.description && (
+                                        <div className={styles.timelineDesc}>{h.description}</div>
+                                    )}
+                                </div>
+                            ))}
+                        </div>
+                    ) : (
+                        <div style={{ color: '#64748b', fontSize: '0.875rem' }}>
+                            История статусов пока пуста
                         </div>
                     )}
                 </section>
 
-                {/* Ссылка для приглашаемого */}
+                {/* 5. Ссылка для приглашаемого */}
                 <section className={styles.section}>
                     <h2 className={styles.sectionTitle}>Ссылка для арендатора</h2>
-                    <div className={styles.linkBox}>
-                        <input
-                            type="text"
-                            readOnly
-                            value={inviteLink}
-                            className={styles.linkInput}
-                            onClick={(e) => (e.target as HTMLInputElement).select()}
-                        />
-                        <button
-                            type="button"
-                            onClick={handleCopyLink}
-                            className={styles.secondaryBtn}
-                        >
-                            Копировать ссылку
-                        </button>
-                    </div>
+                    {invitation.status === 'cancelled' ? (
+                        <div className={styles.contractNotice}>
+                            Приглашение отозвано. Ссылка заблокирована и недоступна для арендатора.
+                        </div>
+                    ) : (
+                        <div className={styles.linkBox}>
+                            <input
+                                type="text"
+                                readOnly
+                                value={inviteLink}
+                                className={styles.linkInput}
+                                onClick={(e) => (e.target as HTMLInputElement).select()}
+                            />
+                            <button
+                                type="button"
+                                onClick={handleCopyLink}
+                                className={styles.secondaryBtn}
+                            >
+                                Копировать ссылку
+                            </button>
+                        </div>
+                    )}
                 </section>
 
-                {/* Управление приглашением */}
+                {/* 6. Управление приглашением */}
                 <section className={styles.section}>
                     <h2 className={styles.sectionTitle}>Действия</h2>
+
+                    {invitation.contractSigned && (
+                        <div className={styles.contractNotice}>
+                            Отзыв недоступен: договор аренды подписан.
+                        </div>
+                    )}
+
                     <div className={styles.actions}>
                         {(invitation.status === 'pending' || invitation.status === 'opened' || invitation.status === 'expired') && (
                             <button
@@ -289,7 +367,7 @@ export default function HostInvitationDetailPage(props: {
                             </button>
                         )}
 
-                        {(invitation.status === 'pending' || invitation.status === 'opened') && (
+                        {canCancel && (
                             <button
                                 type="button"
                                 onClick={handleCancel}

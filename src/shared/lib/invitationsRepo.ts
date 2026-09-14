@@ -1,8 +1,8 @@
 import crypto from 'crypto';
 import { createId } from '@paralleldrive/cuid2';
 import { getServiceClient } from '@/shared/utils/supabase/service';
-import type { IInvitation, IInvitationCreateDraft, InvitationStatus } from '@/shared/types/invitation';
-import { sendInvitationEmail } from '@/shared/lib/mailer';
+import type { IInvitation, IInvitationCreateDraft, IInvitationStatusHistoryItem, InvitationStatus } from '@/shared/types/invitation';
+import { sendInvitationEmail, sendInvitationDeclinedEmail } from '@/shared/lib/mailer';
 import { RentalEventLog } from '@/shared/lib/rentalEventLog';
 
 interface InvitationRow {
@@ -18,6 +18,10 @@ interface InvitationRow {
     start_date: string | null;
     end_date: string | null;
     comment: string | null;
+    price?: number | string | null;
+    deposit?: number | string | null;
+    prepayment?: number | string | null;
+    contract_signed?: boolean | null;
     expires_at: string;
     created_at: string;
     updated_at: string;
@@ -42,6 +46,12 @@ const rowToInvitation = (row: InvitationRow): IInvitation => {
         computedStatus = 'expired';
     }
 
+    const listingPrice = row.listings ? Number(row.listings.price) : 0;
+    const finalPrice = row.price !== undefined && row.price !== null ? Number(row.price) : listingPrice;
+    const finalDeposit = row.deposit !== undefined && row.deposit !== null ? Number(row.deposit) : listingPrice;
+    const finalPrepayment = row.prepayment !== undefined && row.prepayment !== null ? Number(row.prepayment) : 0;
+    const contractSigned = Boolean(row.contract_signed);
+
     return {
         id: row.id,
         hostUserId: row.host_user_id,
@@ -55,6 +65,10 @@ const rowToInvitation = (row: InvitationRow): IInvitation => {
         startDate: row.start_date,
         endDate: row.end_date,
         comment: row.comment,
+        price: finalPrice,
+        deposit: finalDeposit,
+        prepayment: finalPrepayment,
+        contractSigned,
         expiresAt: row.expires_at,
         createdAt: row.created_at,
         updatedAt: row.updated_at,
@@ -99,7 +113,7 @@ export class InvitationsRepo {
         const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(); // 7 дней
         const invitationId = createId();
 
-        const insertPayload = {
+        const insertPayload: Record<string, any> = {
             id: invitationId,
             host_user_id: hostUserId,
             listing_id: draft.listingId,
@@ -111,16 +125,43 @@ export class InvitationsRepo {
             start_date: draft.startDate || null,
             end_date: draft.endDate || null,
             comment: draft.comment?.trim() || null,
+            price: draft.price ?? Number(listing.price),
+            deposit: draft.deposit ?? Number(listing.price),
+            prepayment: draft.prepayment ?? 0,
+            contract_signed: false,
             expires_at: expiresAt,
             created_at: new Date().toISOString(),
             updated_at: new Date().toISOString(),
         };
 
-        const { data: createdRow, error: insertError } = await supabase
+        let createdRow: any = null;
+        let insertError: any = null;
+
+        const res = await supabase
             .from('invitations')
             .insert(insertPayload)
             .select('*, listings:listing_id(id, title, address, city, price, images)')
-            .single();
+            .maybeSingle();
+
+        createdRow = res.data;
+        insertError = res.error;
+
+        // Если в БД ещё нет новых колонок — повторяем вставку без них
+        if (insertError) {
+            delete insertPayload.price;
+            delete insertPayload.deposit;
+            delete insertPayload.prepayment;
+            delete insertPayload.contract_signed;
+
+            const retryRes = await supabase
+                .from('invitations')
+                .insert(insertPayload)
+                .select('*, listings:listing_id(id, title, address, city, price, images)')
+                .single();
+
+            createdRow = retryRes.data;
+            insertError = retryRes.error;
+        }
 
         if (insertError || !createdRow) {
             console.error('[INVITATIONS_CREATE_ERROR]', insertError);
@@ -207,7 +248,75 @@ export class InvitationsRepo {
             .maybeSingle();
 
         if (error || !data) return null;
-        return rowToInvitation(data as InvitationRow);
+        const inv = rowToInvitation(data as InvitationRow);
+
+        // Загружаем историю изменений статусов из аудит-журнала RentalEventLog
+        try {
+            const rawEvents = await RentalEventLog.getByAggregate('invitation', id, 100);
+            const history: IInvitationStatusHistoryItem[] = rawEvents
+                .map((ev) => {
+                    let title = 'Событие приглашения';
+                    let description = '';
+                    switch (ev.event_type) {
+                        case 'invitation.created':
+                            title = 'Приглашение создано и отправлено';
+                            description = `Отправлено на email ${inv.tenantEmail}`;
+                            break;
+                        case 'invitation.opened':
+                            title = 'Приглашение открыто арендатором';
+                            description = 'Арендатор перешёл по ссылке приглашения';
+                            break;
+                        case 'invitation.resent':
+                            title = 'Приглашение отправлено повторно';
+                            description = 'Срок действия приглашения продлён на 7 дней';
+                            break;
+                        case 'invitation.accepted':
+                            title = 'Приглашение принято';
+                            description = 'Арендатор подтвердил участие и принял условия';
+                            break;
+                        case 'invitation.declined':
+                            title = 'Приглашение отклонено';
+                            description = 'Арендатор отклонил приглашение';
+                            break;
+                        case 'invitation.cancelled':
+                            title = 'Приглашение отозвано владельцем';
+                            description = 'Ссылка заблокирована, действие приглашения прекращено';
+                            break;
+                        default:
+                            title = ev.event_type;
+                            break;
+                    }
+
+                    return {
+                        id: ev.id,
+                        eventType: ev.event_type,
+                        title,
+                        occurredAt: ev.occurred_at,
+                        description,
+                        actorUserId: ev.actor_user_id,
+                    };
+                })
+                .sort((a, b) => new Date(b.occurredAt).getTime() - new Date(a.occurredAt).getTime());
+
+            // Если записей в аудит-журнале ещё нет, формируем стартовое событие о создании
+            if (history.length === 0) {
+                history.push({
+                    id: `initial-${inv.id}`,
+                    eventType: 'invitation.created',
+                    title: 'Приглашение создано и отправлено',
+                    occurredAt: inv.createdAt,
+                    description: `Отправлено на email ${inv.tenantEmail}`,
+                    actorUserId: inv.hostUserId,
+                });
+            }
+
+            inv.history = history;
+        } catch (e) {
+            console.error('[InvitationsRepo.getById history error]', e);
+            inv.history = [];
+        }
+
+        return inv;
     }
 
     static async getByToken(token: string): Promise<IInvitation | null> {
@@ -299,6 +408,22 @@ export class InvitationsRepo {
 
     static async cancel(id: string, hostUserId: string): Promise<IInvitation> {
         const supabase = getServiceClient();
+
+        // 1. Проверяем существование приглашения и статус договора
+        const existing = await this.getById(id, hostUserId);
+        if (!existing) {
+            throw new Error('Приглашение не найдено');
+        }
+
+        if (existing.status === 'cancelled') {
+            throw new Error('Приглашение уже отозвано');
+        }
+
+        // Ограничение: после подписания договора отзыв недоступен!
+        if (existing.contractSigned) {
+            throw new Error('Невозможно отозвать приглашение: договор аренды уже подписан');
+        }
+
         const { data, error } = await supabase
             .from('invitations')
             .update({
@@ -311,7 +436,7 @@ export class InvitationsRepo {
             .maybeSingle();
 
         if (error || !data) {
-            throw new Error('Не удалось отменить приглашение');
+            throw new Error('Не удалось отозвать приглашение');
         }
 
         void RentalEventLog.write({
@@ -319,7 +444,7 @@ export class InvitationsRepo {
             aggregateType: 'invitation',
             aggregateId: id,
             actorUserId: hostUserId,
-            payload: { invitationId: id },
+            payload: { invitationId: id, tenantEmail: existing.tenantEmail },
         });
 
         return rowToInvitation(data as InvitationRow);
@@ -402,6 +527,7 @@ export class InvitationsRepo {
             throw new Error('Не удалось отклонить приглашение');
         }
 
+        // 1. Фиксация в аудит-журнале
         void RentalEventLog.write({
             eventType: 'invitation.declined',
             aggregateType: 'invitation',
@@ -412,6 +538,31 @@ export class InvitationsRepo {
                 declinedAt: now,
             },
         });
+
+        // 2. Уведомление владельца в системе
+        try {
+            await supabase.from('notifications').insert({
+                user_id: existing.hostUserId,
+                type: 'invitation_declined',
+                title: 'Отказ от приглашения',
+                body: `Арендатор ${existing.tenantName || existing.tenantEmail} отказался от приглашения`,
+                link: `/host/invitations/${existing.id}`,
+            });
+        } catch (notifErr) {
+            console.warn('[InvitationsRepo.decline] Failed to create in-app notification for host:', notifErr);
+        }
+
+        // 3. Email-уведомление владельцу
+        if (existing.host?.email) {
+            const baseUrl = process.env.NEXTAUTH_URL || 'http://localhost:3000';
+            void sendInvitationDeclinedEmail(existing.host.email, {
+                propertyTitle: existing.listing?.title || 'Объект недвижимости',
+                tenantName: existing.tenantName,
+                tenantEmail: existing.tenantEmail,
+                hostName: existing.host?.name || 'Владелец помещения',
+                invitationUrl: `${baseUrl}/host/invitations/${existing.id}`,
+            });
+        }
 
         return rowToInvitation(data as InvitationRow);
     }

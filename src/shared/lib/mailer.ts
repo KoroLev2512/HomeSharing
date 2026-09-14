@@ -164,3 +164,51 @@ export async function sendInvitationEmail(to: string, params: SendInvitationPara
         `,
     })
 }
+
+export async function sendInvitationDeclinedEmail(to: string, params: {
+    propertyTitle: string;
+    tenantName?: string | null;
+    tenantEmail: string;
+    hostName: string;
+    invitationUrl: string;
+}): Promise<void> {
+    const tenantDisplay = params.tenantName ? `${params.tenantName} (${params.tenantEmail})` : params.tenantEmail;
+
+    if (!process.env.SMTP_HOST || !process.env.SMTP_USER) {
+        console.log(`\n==================== [DEV INVITATION DECLINED EMAIL] ====================`)
+        console.log(`📨 Получатель: ${to}`)
+        console.log(`👤 Арендатор: ${tenantDisplay}`)
+        console.log(`🏠 Объект: ${params.propertyTitle}`)
+        console.log(`🔗 Карточка приглашения: ${params.invitationUrl}`)
+        console.log(`========================================================================\n`)
+    }
+
+    await safelySendMail({
+        from: defaultFrom,
+        to,
+        subject: `Отказ от приглашения: ${params.propertyTitle} — HomeSharing`,
+        html: `
+            <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 2.5rem 1.75rem; color: #1e293b; background: #ffffff; border-radius: 1rem; border: 1px solid #e2e8f0;">
+                <div style="margin-bottom: 1.5rem; text-align: center;">
+                    <span style="font-size: 1.5rem; font-weight: 700; color: #0f172a; letter-spacing: -0.025em;">HomeSharing</span>
+                </div>
+                <h1 style="font-size: 1.35rem; font-weight: 600; margin: 0 0 0.75rem; color: #0f172a; text-align: center;">
+                    Арендатор отказался от приглашения
+                </h1>
+                <p style="margin: 0 0 1.5rem; color: #64748b; line-height: 1.6; font-size: 0.95rem; text-align: center;">
+                    Здравствуйте, <strong>${params.hostName}</strong>!<br>
+                    Арендатор <strong>${tenantDisplay}</strong> отклонил приглашение на проживание в помещении <strong>«${params.propertyTitle}»</strong>.
+                </p>
+
+                <div style="text-align: center; margin: 2rem 0 1.5rem;">
+                    <a href="${params.invitationUrl}"
+                       style="display: inline-block; padding: 0.85rem 2rem; background: #0f172a; color: #ffffff;
+                              text-decoration: none; border-radius: 0.75rem; font-size: 0.95rem; font-weight: 600;">
+                        Перейти к карточке приглашения
+                    </a>
+                </div>
+            </div>
+        `,
+    });
+}
+
