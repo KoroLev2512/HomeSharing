@@ -41,6 +41,7 @@ export type EventType =
     | 'invitation.accepted'
     | 'invitation.declined'
     | 'invitation.cancelled'
+    | 'invitation.updated'
     // Цифровой доступ IoT (§4.3)
     | 'access.granted'
     | 'access.revoked'

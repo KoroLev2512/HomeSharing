@@ -18,6 +18,30 @@ export default function HostInvitationDetailPage(props: {
     const [successMessage, setSuccessMessage] = useState<string | null>(null);
     const [actionLoading, setActionLoading] = useState<boolean>(false);
 
+    // Модальное окно отзыва приглашения (UC-15.1, UC-15.2)
+    const [showCancelConfirm, setShowCancelConfirm] = useState<boolean>(false);
+
+    // Режим редактирования приглашения (UC-16.1 - UC-16.4)
+    const [isEditing, setIsEditing] = useState<boolean>(false);
+    const [editError, setEditError] = useState<string | null>(null);
+    const [editForm, setEditForm] = useState<{
+        tenantName: string;
+        startDate: string;
+        endDate: string;
+        price: string;
+        deposit: string;
+        prepayment: string;
+        comment: string;
+    }>({
+        tenantName: '',
+        startDate: '',
+        endDate: '',
+        price: '',
+        deposit: '',
+        prepayment: '',
+        comment: '',
+    });
+
     const loadData = useCallback(async () => {
         setLoading(true);
         setError(null);
@@ -63,18 +87,9 @@ export default function HostInvitationDetailPage(props: {
         }
     };
 
-    const handleCancel = async () => {
+    // UC-15.1 & UC-15.2: Отзыв приглашения с подтверждением
+    const handleCancelConfirmed = async () => {
         if (!invitation) return;
-
-        if (invitation.contractSigned) {
-            setError('Невозможно отозвать приглашение: договор аренды уже подписан.');
-            return;
-        }
-
-        const confirmed = window.confirm(
-            'Вы уверены, что хотите отозвать это приглашение? Ссылка станет недействительной, а действие приглашения прекратится.'
-        );
-        if (!confirmed) return;
 
         setActionLoading(true);
         setError(null);
@@ -85,6 +100,81 @@ export default function HostInvitationDetailPage(props: {
             await loadData();
         } catch (err) {
             setError(err instanceof Error ? err.message : 'Не удалось отозвать приглашение');
+        } finally {
+            setActionLoading(false);
+        }
+    };
+
+    // UC-16.1: Переход в режим редактирования
+    const handleStartEdit = () => {
+        if (!invitation) return;
+        setEditForm({
+            tenantName: invitation.tenantName || '',
+            startDate: invitation.startDate || '',
+            endDate: invitation.endDate || '',
+            price: invitation.price != null ? String(invitation.price) : '',
+            deposit: invitation.deposit != null ? String(invitation.deposit) : '',
+            prepayment: invitation.prepayment != null ? String(invitation.prepayment) : '',
+            comment: invitation.comment || '',
+        });
+        setEditError(null);
+        setIsEditing(true);
+    };
+
+    const handleCancelEdit = () => {
+        setIsEditing(false);
+        setEditError(null);
+    };
+
+    // Сохранение изменений приглашения
+    const handleSaveEdit = async () => {
+        if (!invitation) return;
+        setEditError(null);
+
+        // Валидация дат
+        if (editForm.startDate && editForm.endDate) {
+            if (new Date(editForm.endDate) < new Date(editForm.startDate)) {
+                setEditError('Дата выезда не может быть раньше даты заезда');
+                return;
+            }
+        }
+
+        // Валидация числовых полей
+        const numPrice = editForm.price !== '' ? Number(editForm.price) : null;
+        const numDeposit = editForm.deposit !== '' ? Number(editForm.deposit) : null;
+        const numPrepayment = editForm.prepayment !== '' ? Number(editForm.prepayment) : null;
+
+        if (numPrice !== null && (isNaN(numPrice) || numPrice < 0)) {
+            setEditError('Стоимость проживания должна быть неотрицательным числом');
+            return;
+        }
+        if (numDeposit !== null && (isNaN(numDeposit) || numDeposit < 0)) {
+            setEditError('Размер залога должен быть неотрицательным числом');
+            return;
+        }
+        if (numPrepayment !== null && (isNaN(numPrepayment) || numPrepayment < 0)) {
+            setEditError('Размер предоплаты должен быть неотрицательным числом');
+            return;
+        }
+
+        setActionLoading(true);
+        try {
+            const updated = await InvitationsService.update(invitation.id, {
+                tenantName: editForm.tenantName,
+                startDate: editForm.startDate || null,
+                endDate: editForm.endDate || null,
+                price: numPrice,
+                deposit: numDeposit,
+                prepayment: numPrepayment,
+                comment: editForm.comment,
+            });
+            setInvitation(updated);
+            setIsEditing(false);
+            setSuccessMessage('Условия приглашения обновлены. Гостю отправлено уведомление.');
+            setTimeout(() => setSuccessMessage(null), 5000);
+            await loadData();
+        } catch (err) {
+            setEditError(err instanceof Error ? err.message : 'Не удалось сохранить изменения');
         } finally {
             setActionLoading(false);
         }
@@ -168,7 +258,10 @@ export default function HostInvitationDetailPage(props: {
         ? `${invitation.prepayment.toLocaleString('ru-RU')} ₽`
         : 'Без предоплаты';
 
-    const canCancel = (invitation.status === 'pending' || invitation.status === 'opened') && !invitation.contractSigned;
+    const isActionableStatus = invitation.status === 'pending' || invitation.status === 'opened';
+    const canCancel = isActionableStatus && !invitation.contractSigned;
+    const canEdit = isActionableStatus && !invitation.contractSigned;
+    const wasUpdated = Boolean(invitation.updatedAt && invitation.updatedAt !== invitation.createdAt);
 
     return (
         <div className={styles.container}>
@@ -177,12 +270,19 @@ export default function HostInvitationDetailPage(props: {
             </Link>
 
             <header className={styles.header}>
-                <h1 className={styles.title}>
-                    Приглашение #{invitation.id.slice(0, 8)}
-                </h1>
-                <span className={getBadgeClass(invitation.status)}>
-                    {INVITATION_STATUS_LABELS[invitation.status] || invitation.status}
-                </span>
+                <div className={styles.headerTitleRow}>
+                    <h1 className={styles.title}>
+                        Приглашение #{invitation.id.slice(0, 8)}
+                    </h1>
+                    <span className={getBadgeClass(invitation.status)}>
+                        {INVITATION_STATUS_LABELS[invitation.status] || invitation.status}
+                    </span>
+                </div>
+                {wasUpdated && (
+                    <div className={styles.updatedBadge}>
+                        Обновлено: {new Date(invitation.updatedAt).toLocaleString('ru-RU')}
+                    </div>
+                )}
             </header>
 
             {error && (
@@ -196,6 +296,8 @@ export default function HostInvitationDetailPage(props: {
 
             {successMessage && <div className={styles.success}>{successMessage}</div>}
 
+            {editError && <div className={styles.error}>{editError}</div>}
+
             <div className={styles.sections}>
                 {/* 1. Данные арендатора */}
                 <section className={styles.section}>
@@ -203,7 +305,17 @@ export default function HostInvitationDetailPage(props: {
                     <div className={styles.grid2}>
                         <div className={styles.fieldItem}>
                             <span className={styles.fieldLabel}>Имя арендатора</span>
-                            <span className={styles.fieldValue}>{invitation.tenantName || 'Не указано'}</span>
+                            {isEditing ? (
+                                <input
+                                    type="text"
+                                    value={editForm.tenantName}
+                                    onChange={(e) => setEditForm({ ...editForm, tenantName: e.target.value })}
+                                    placeholder="Имя арендатора"
+                                    className={styles.input}
+                                />
+                            ) : (
+                                <span className={styles.fieldValue}>{invitation.tenantName || 'Не указано'}</span>
+                            )}
                         </div>
                         <div className={styles.fieldItem}>
                             <span className={styles.fieldLabel}>Email арендатора</span>
@@ -253,48 +365,101 @@ export default function HostInvitationDetailPage(props: {
                     <div className={styles.grid4}>
                         <div className={styles.fieldItem}>
                             <span className={styles.fieldLabel}>Даты проживания</span>
-                            <span className={styles.fieldValue}>{datesText}</span>
+                            {isEditing ? (
+                                <div className={styles.dateInputs}>
+                                    <input
+                                        type="date"
+                                        value={editForm.startDate}
+                                        onChange={(e) => setEditForm({ ...editForm, startDate: e.target.value })}
+                                        className={styles.input}
+                                        title="Дата заезда"
+                                    />
+                                    <span style={{ alignSelf: 'center', color: '#94a3b8' }}>—</span>
+                                    <input
+                                        type="date"
+                                        value={editForm.endDate}
+                                        onChange={(e) => setEditForm({ ...editForm, endDate: e.target.value })}
+                                        className={styles.input}
+                                        title="Дата выезда"
+                                    />
+                                </div>
+                            ) : (
+                                <span className={styles.fieldValue}>{datesText}</span>
+                            )}
                         </div>
                         <div className={styles.fieldItem}>
-                            <span className={styles.fieldLabel}>Стоимость проживания</span>
-                            <span className={styles.fieldValue}>{priceText}</span>
+                            <span className={styles.fieldLabel}>Стоимость проживания (₽/мес)</span>
+                            {isEditing ? (
+                                <input
+                                    type="number"
+                                    min="0"
+                                    value={editForm.price}
+                                    onChange={(e) => setEditForm({ ...editForm, price: e.target.value })}
+                                    placeholder="Стоимость"
+                                    className={styles.input}
+                                />
+                            ) : (
+                                <span className={styles.fieldValue}>{priceText}</span>
+                            )}
                         </div>
                         <div className={styles.fieldItem}>
-                            <span className={styles.fieldLabel}>Залог</span>
-                            <span className={styles.fieldValue}>{depositText}</span>
+                            <span className={styles.fieldLabel}>Залог (₽)</span>
+                            {isEditing ? (
+                                <input
+                                    type="number"
+                                    min="0"
+                                    value={editForm.deposit}
+                                    onChange={(e) => setEditForm({ ...editForm, deposit: e.target.value })}
+                                    placeholder="Залог"
+                                    className={styles.input}
+                                />
+                            ) : (
+                                <span className={styles.fieldValue}>{depositText}</span>
+                            )}
                         </div>
                         <div className={styles.fieldItem}>
-                            <span className={styles.fieldLabel}>Предоплата</span>
-                            <span className={styles.fieldValue}>{prepaymentText}</span>
-                        </div>
-                    </div>
-
-                    <div className={styles.grid2} style={{ marginTop: '0.5rem' }}>
-                        <div className={styles.fieldItem}>
-                            <span className={styles.fieldLabel}>Создано</span>
-                            <span className={styles.fieldValue}>
-                                {new Date(invitation.createdAt).toLocaleDateString('ru-RU')}
-                            </span>
-                        </div>
-                        <div className={styles.fieldItem}>
-                            <span className={styles.fieldLabel}>Действительно до</span>
-                            <span className={styles.fieldValue}>
-                                {new Date(invitation.expiresAt).toLocaleDateString('ru-RU')}
-                            </span>
-                        </div>
-                    </div>
-
-                    <div className={styles.fieldItem} style={{ marginTop: '0.5rem' }}>
-                        <span className={styles.fieldLabel}>Комментарий</span>
-                        <div className={styles.comment}>
-                            {invitation.comment || 'Комментарий отсутствует'}
+                            <span className={styles.fieldLabel}>Предоплата (₽)</span>
+                            {isEditing ? (
+                                <input
+                                    type="number"
+                                    min="0"
+                                    value={editForm.prepayment}
+                                    onChange={(e) => setEditForm({ ...editForm, prepayment: e.target.value })}
+                                    placeholder="Предоплата"
+                                    className={styles.input}
+                                />
+                            ) : (
+                                <span className={styles.fieldValue}>{prepaymentText}</span>
+                            )}
                         </div>
                     </div>
                 </section>
 
-                {/* 4. История изменений статусов */}
+                {/* 4. Сообщение / комментарий */}
                 <section className={styles.section}>
-                    <h2 className={styles.sectionTitle}>История изменений статусов</h2>
+                    <h2 className={styles.sectionTitle}>Комментарий к приглашению</h2>
+                    {isEditing ? (
+                        <textarea
+                            value={editForm.comment}
+                            onChange={(e) => setEditForm({ ...editForm, comment: e.target.value })}
+                            placeholder="Комментарий для арендатора..."
+                            className={styles.textarea}
+                            rows={3}
+                        />
+                    ) : invitation.comment ? (
+                        <div className={styles.commentBox}>
+                            «{invitation.comment}»
+                        </div>
+                    ) : (
+                        <div style={{ color: '#64748b', fontSize: '0.875rem' }}>
+                            Комментарий отсутствует
+                        </div>
+                    )}
+                </section>
+
+                {/* 5. История изменений статусов */}
+                <section className={styles.section}>
+                    <h2 className={styles.sectionTitle}>История изменений</h2>
                     {invitation.history && invitation.history.length > 0 ? (
                         <div className={styles.timeline}>
                             {invitation.history.map((h) => (
@@ -318,7 +483,7 @@ export default function HostInvitationDetailPage(props: {
                     )}
                 </section>
 
-                {/* 5. Ссылка для приглашаемого */}
+                {/* 6. Ссылка для приглашаемого */}
                 <section className={styles.section}>
                     <h2 className={styles.sectionTitle}>Ссылка для арендатора</h2>
                     {invitation.status === 'cancelled' ? (
@@ -345,45 +510,118 @@ export default function HostInvitationDetailPage(props: {
                     )}
                 </section>
 
-                {/* 6. Управление приглашением */}
+                {/* 7. Управление приглашением */}
                 <section className={styles.section}>
                     <h2 className={styles.sectionTitle}>Действия</h2>
 
                     {invitation.contractSigned && (
                         <div className={styles.contractNotice}>
-                            Отзыв недоступен: договор аренды подписан.
+                            Действия недоступны: договор аренды подписан.
                         </div>
                     )}
 
                     <div className={styles.actions}>
-                        {(invitation.status === 'pending' || invitation.status === 'opened' || invitation.status === 'expired') && (
-                            <button
-                                type="button"
-                                onClick={handleResend}
-                                disabled={actionLoading}
-                                className={styles.secondaryBtn}
-                            >
-                                {actionLoading ? 'Отправка...' : 'Отправить повторно'}
-                            </button>
-                        )}
+                        {isEditing ? (
+                            <>
+                                <button
+                                    type="button"
+                                    onClick={handleSaveEdit}
+                                    disabled={actionLoading}
+                                    className={styles.primaryBtn}
+                                >
+                                    {actionLoading ? 'Сохранение...' : 'Сохранить изменения'}
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={handleCancelEdit}
+                                    disabled={actionLoading}
+                                    className={styles.secondaryBtn}
+                                >
+                                    Отмена
+                                </button>
+                            </>
+                        ) : (
+                            <>
+                                {canEdit && (
+                                    <button
+                                        type="button"
+                                        onClick={handleStartEdit}
+                                        disabled={actionLoading}
+                                        className={styles.secondaryBtn}
+                                    >
+                                        Редактировать условия
+                                    </button>
+                                )}
 
-                        {canCancel && (
-                            <button
-                                type="button"
-                                onClick={handleCancel}
-                                disabled={actionLoading}
-                                className={styles.dangerBtn}
-                            >
-                                {actionLoading ? 'Отмена...' : 'Отозвать приглашение'}
-                            </button>
-                        )}
+                                {(invitation.status === 'pending' || invitation.status === 'opened' || invitation.status === 'expired') && (
+                                    <button
+                                        type="button"
+                                        onClick={handleResend}
+                                        disabled={actionLoading}
+                                        className={styles.secondaryBtn}
+                                    >
+                                        {actionLoading ? 'Отправка...' : 'Отправить повторно'}
+                                    </button>
+                                )}
 
-                        <Link href="/host/invitations" className={styles.secondaryBtn}>
-                            Вернуться к списку
-                        </Link>
+                                {canCancel && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowCancelConfirm(true)}
+                                        disabled={actionLoading}
+                                        className={styles.dangerBtn}
+                                    >
+                                        Отозвать приглашение
+                                    </button>
+                                )}
+
+                                <Link href="/host/invitations" className={styles.secondaryBtn}>
+                                    Вернуться к списку
+                                </Link>
+                            </>
+                        )}
                     </div>
                 </section>
             </div>
+
+            {/* Модальное окно подтверждения отзыва приглашения (UC-15.1, UC-15.2) */}
+            {showCancelConfirm && (
+                <div
+                    className={styles.modalOverlay}
+                    onClick={() => !actionLoading && setShowCancelConfirm(false)}
+                >
+                    <div
+                        className={styles.modalCard}
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <h3 className={styles.modalTitle}>Отозвать приглашение?</h3>
+                        <p className={styles.modalText}>
+                            Приглашение станет недействительным, а арендатор больше не сможет принять его. Ссылка будет заблокирована.
+                        </p>
+                        <div className={styles.modalActions}>
+                            <button
+                                type="button"
+                                className={styles.modalSecondaryBtn}
+                                onClick={() => setShowCancelConfirm(false)}
+                                disabled={actionLoading}
+                            >
+                                Не отзывать
+                            </button>
+                            <button
+                                type="button"
+                                className={styles.modalDangerBtn}
+                                onClick={async () => {
+                                    await handleCancelConfirmed();
+                                    setShowCancelConfirm(false);
+                                }}
+                                disabled={actionLoading}
+                            >
+                                {actionLoading ? 'Отзыв...' : 'Да, отозвать'}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }

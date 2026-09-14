@@ -14,7 +14,12 @@ export async function POST(req: Request, props: { params: Promise<{ id: string }
     } catch (e) {
         console.error('[POST /api/host/invitations/[id]/cancel]', e);
         const msg = e instanceof Error ? e.message : 'Не удалось отозвать приглашение';
-        const status = msg.includes('договор') ? 400 : 500;
+        const isClientError = msg.includes('договор') ||
+            msg.includes('уже') ||
+            msg.includes('невозможно') ||
+            msg.includes('недоступен') ||
+            msg.includes('принято');
+        const status = isClientError ? 400 : 500;
         return NextResponse.json({ error: msg }, { status });
     }
 }

@@ -1,8 +1,8 @@
 import crypto from 'crypto';
 import { createId } from '@paralleldrive/cuid2';
 import { getServiceClient } from '@/shared/utils/supabase/service';
-import type { IInvitation, IInvitationCreateDraft, IInvitationStatusHistoryItem, InvitationStatus } from '@/shared/types/invitation';
-import { sendInvitationEmail, sendInvitationDeclinedEmail } from '@/shared/lib/mailer';
+import type { IInvitation, IInvitationCreateDraft, IInvitationUpdateDraft, IInvitationStatusHistoryItem, InvitationStatus } from '@/shared/types/invitation';
+import { sendInvitationEmail, sendInvitationDeclinedEmail, sendInvitationCancelledEmail, sendInvitationUpdatedEmail } from '@/shared/lib/mailer';
 import { RentalEventLog } from '@/shared/lib/rentalEventLog';
 
 interface InvitationRow {
@@ -282,6 +282,10 @@ export class InvitationsRepo {
                             title = 'Приглашение отозвано владельцем';
                             description = 'Ссылка заблокирована, действие приглашения прекращено';
                             break;
+                        case 'invitation.updated':
+                            title = 'Условия приглашения обновлены';
+                            description = 'Владелец изменил параметры проживания';
+                            break;
                         default:
                             title = ev.event_type;
                             break;
@@ -409,14 +413,26 @@ export class InvitationsRepo {
     static async cancel(id: string, hostUserId: string): Promise<IInvitation> {
         const supabase = getServiceClient();
 
-        // 1. Проверяем существование приглашения и статус договора
+        // 1. Проверяем существование приглашения и статус
         const existing = await this.getById(id, hostUserId);
         if (!existing) {
             throw new Error('Приглашение не найдено');
         }
 
-        if (existing.status === 'cancelled') {
-            throw new Error('Приглашение уже отозвано');
+        if (existing.status !== 'pending' && existing.status !== 'opened') {
+            if (existing.status === 'accepted') {
+                throw new Error('Невозможно отозвать приглашение: оно уже принято гостем');
+            }
+            if (existing.status === 'cancelled') {
+                throw new Error('Приглашение уже отозвано');
+            }
+            if (existing.status === 'declined') {
+                throw new Error('Невозможно отозвать приглашение: гость отклонил его');
+            }
+            if (existing.status === 'expired') {
+                throw new Error('Невозможно отозвать приглашение: срок действия приглашения истёк');
+            }
+            throw new Error(`Отзыв недоступен для приглашения в статусе "${existing.status}"`);
         }
 
         // Ограничение: после подписания договора отзыв недоступен!
@@ -424,6 +440,7 @@ export class InvitationsRepo {
             throw new Error('Невозможно отозвать приглашение: договор аренды уже подписан');
         }
 
+        // Атомарное обновление с проверкой статуса pending/opened (защита от race condition, UC-15.3)
         const { data, error } = await supabase
             .from('invitations')
             .update({
@@ -432,19 +449,147 @@ export class InvitationsRepo {
             })
             .eq('id', id)
             .eq('host_user_id', hostUserId)
+            .in('status', ['pending', 'opened'])
             .select('*, listings:listing_id(id, title, address, city, price, images)')
             .maybeSingle();
 
         if (error || !data) {
+            const fresh = await this.getById(id, hostUserId);
+            if (fresh && fresh.status === 'accepted') {
+                throw new Error('Приглашение было принято гостем до завершения операции отзыва');
+            }
             throw new Error('Не удалось отозвать приглашение');
         }
 
+        // Запись в аудит-журнал
         void RentalEventLog.write({
             eventType: 'invitation.cancelled',
             aggregateType: 'invitation',
             aggregateId: id,
             actorUserId: hostUserId,
             payload: { invitationId: id, tenantEmail: existing.tenantEmail },
+        });
+
+        // Email-уведомление гостю об отзыве приглашения (UC-15.4)
+        void sendInvitationCancelledEmail(existing.tenantEmail, {
+            propertyTitle: existing.listing?.title || 'Объект недвижимости',
+            hostName: existing.host?.name || 'Владелец помещения',
+        });
+
+        return rowToInvitation(data as InvitationRow);
+    }
+
+    static async update(
+        id: string,
+        hostUserId: string,
+        draft: IInvitationUpdateDraft,
+        baseUrl: string
+    ): Promise<IInvitation> {
+        const supabase = getServiceClient();
+
+        const existing = await this.getById(id, hostUserId);
+        if (!existing) {
+            throw new Error('Приглашение не найдено');
+        }
+
+        if (existing.status !== 'pending' && existing.status !== 'opened') {
+            if (existing.status === 'accepted') {
+                throw new Error('Невозможно изменить условия: приглашение уже принято гостем');
+            }
+            if (existing.status === 'cancelled') {
+                throw new Error('Невозможно изменить условия: приглашение отозвано');
+            }
+            if (existing.status === 'declined') {
+                throw new Error('Невозможно изменить условия: приглашение отклонено гостем');
+            }
+            if (existing.status === 'expired') {
+                throw new Error('Невозможно изменить условия: срок действия приглашения истёк');
+            }
+            throw new Error(`Редактирование недоступно для приглашения в статусе "${existing.status}"`);
+        }
+
+        if (existing.contractSigned) {
+            throw new Error('Невозможно изменить условия: договор аренды уже подписан');
+        }
+
+        // Валидация дат
+        const newStartDate = draft.startDate !== undefined ? draft.startDate : existing.startDate;
+        const newEndDate = draft.endDate !== undefined ? draft.endDate : existing.endDate;
+        if (newStartDate && newEndDate) {
+            const start = new Date(newStartDate);
+            const end = new Date(newEndDate);
+            if (end < start) {
+                throw new Error('Дата выезда не может быть раньше даты заезда');
+            }
+        }
+
+        // Валидация сумм
+        if (draft.price !== undefined && draft.price !== null && Number(draft.price) < 0) {
+            throw new Error('Стоимость проживания не может быть отрицательной');
+        }
+        if (draft.deposit !== undefined && draft.deposit !== null && Number(draft.deposit) < 0) {
+            throw new Error('Размер залога не может быть отрицательным');
+        }
+        if (draft.prepayment !== undefined && draft.prepayment !== null && Number(draft.prepayment) < 0) {
+            throw new Error('Размер предоплаты не может быть отрицательным');
+        }
+
+        const now = new Date().toISOString();
+        const updatePayload: Record<string, any> = {
+            updated_at: now,
+        };
+
+        if (draft.tenantName !== undefined) updatePayload.tenant_name = draft.tenantName ? draft.tenantName.trim() : null;
+        if (draft.startDate !== undefined) updatePayload.start_date = draft.startDate || null;
+        if (draft.endDate !== undefined) updatePayload.end_date = draft.endDate || null;
+        if (draft.comment !== undefined) updatePayload.comment = draft.comment ? draft.comment.trim() : null;
+        if (draft.price !== undefined) updatePayload.price = draft.price !== null ? Number(draft.price) : null;
+        if (draft.deposit !== undefined) updatePayload.deposit = draft.deposit !== null ? Number(draft.deposit) : 0;
+        if (draft.prepayment !== undefined) updatePayload.prepayment = draft.prepayment !== null ? Number(draft.prepayment) : 0;
+
+        // Атомарное обновление со статусом pending/opened для защиты от race condition (UC-16.4)
+        const { data, error } = await supabase
+            .from('invitations')
+            .update(updatePayload)
+            .eq('id', id)
+            .eq('host_user_id', hostUserId)
+            .in('status', ['pending', 'opened'])
+            .select('*, listings:listing_id(id, title, address, city, price, images), host:host_user_id(id, name, email)')
+            .maybeSingle();
+
+        if (error || !data) {
+            const fresh = await this.getById(id, hostUserId);
+            if (fresh && fresh.status === 'accepted') {
+                throw new Error('Приглашение было принято гостем параллельно. Изменения не сохранены');
+            }
+            throw new Error('Не удалось обновить приглашение');
+        }
+
+        // Фиксация события в аудит-журнале
+        void RentalEventLog.write({
+            eventType: 'invitation.updated',
+            aggregateType: 'invitation',
+            aggregateId: id,
+            actorUserId: hostUserId,
+            payload: {
+                invitationId: id,
+                updatedFields: Object.keys(draft),
+                updatedAt: now,
+            },
+        });
+
+        // Отправка email гостю об обновлении приглашения (UC-16.2)
+        const inviteLink = `${baseUrl}/invitations/${existing.token}`;
+        void sendInvitationUpdatedEmail(existing.tenantEmail, {
+            propertyTitle: existing.listing?.title || 'Объект недвижимости',
+            hostName: existing.host?.name || 'Владелец помещения',
+            inviteLink,
+            startDate: updatePayload.start_date !== undefined ? updatePayload.start_date : existing.startDate,
+            endDate: updatePayload.end_date !== undefined ? updatePayload.end_date : existing.endDate,
+            price: updatePayload.price !== undefined ? updatePayload.price : existing.price,
+            deposit: updatePayload.deposit !== undefined ? updatePayload.deposit : existing.deposit,
+            prepayment: updatePayload.prepayment !== undefined ? updatePayload.prepayment : existing.prepayment,
+            comment: updatePayload.comment !== undefined ? updatePayload.comment : existing.comment,
         });
 
         return rowToInvitation(data as InvitationRow);

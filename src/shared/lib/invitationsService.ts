@@ -1,4 +1,4 @@
-import type { IInvitation, IInvitationCreateDraft } from '@/shared/types/invitation';
+import type { IInvitation, IInvitationCreateDraft, IInvitationUpdateDraft } from '@/shared/types/invitation';
 import { handle } from '@/shared/lib/bookingsService';
 
 export class InvitationsService {
@@ -22,6 +22,16 @@ export class InvitationsService {
     static async create(draft: IInvitationCreateDraft): Promise<IInvitation> {
         const res = await fetch('/api/host/invitations', {
             method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(draft),
+        });
+        const data = (await handle(res)) as { invitation: IInvitation };
+        return data.invitation;
+    }
+
+    static async update(id: string, draft: IInvitationUpdateDraft): Promise<IInvitation> {
+        const res = await fetch(`/api/host/invitations/${encodeURIComponent(id)}`, {
+            method: 'PATCH',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(draft),
         });

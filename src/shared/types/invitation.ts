@@ -69,3 +69,14 @@ export interface IInvitationCreateDraft {
     deposit?: number | null;
     prepayment?: number | null;
 }
+
+export interface IInvitationUpdateDraft {
+    tenantName?: string | null;
+    startDate?: string | null;
+    endDate?: string | null;
+    comment?: string | null;
+    price?: number | null;
+    deposit?: number | null;
+    prepayment?: number | null;
+}
+
