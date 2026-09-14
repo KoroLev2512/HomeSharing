@@ -32,7 +32,7 @@ export async function POST(req: Request) {
         return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 });
     }
 
-    const { listingId, tenantEmail, tenantName, role, startDate, endDate, comment } = body || {};
+    const { listingId, tenantEmail, tenantName, role, startDate, endDate, comment, price, deposit, prepayment } = body || {};
 
     if (!listingId || typeof listingId !== 'string') {
         return NextResponse.json({ error: 'Выберите объект недвижимости' }, { status: 400 });
@@ -50,6 +50,9 @@ export async function POST(req: Request) {
         startDate: startDate || null,
         endDate: endDate || null,
         comment: comment || null,
+        price: typeof price === 'number' ? price : price ? Number(price) : undefined,
+        deposit: typeof deposit === 'number' ? deposit : deposit ? Number(deposit) : undefined,
+        prepayment: typeof prepayment === 'number' ? prepayment : prepayment ? Number(prepayment) : undefined,
     };
 
     const baseUrl = process.env.NEXTAUTH_URL || 'http://localhost:3000';

@@ -11,10 +11,10 @@ import styles from './invitations.module.scss';
 
 const TAB_FILTERS = [
     { key: 'all', label: 'Все' },
+    { key: 'draft', label: 'Черновики' },
     { key: 'pending', label: 'Отправленные' },
     { key: 'opened', label: 'Открытые' },
     { key: 'accepted', label: 'Принятые' },
-    { key: 'draft', label: 'Черновики' },
     { key: 'declined', label: 'Отклонённые' },
     { key: 'cancelled', label: 'Отозванные' },
     { key: 'expired', label: 'Истёкшие' },
@@ -29,7 +29,11 @@ export const HostInvitationsPage: React.FC = () => {
     const [successMessage, setSuccessMessage] = useState<string | null>(null);
     const [pendingId, setPendingId] = useState<string | null>(null);
 
-    // Modal state
+    // Custom modal confirmation for revocation (UC-15)
+    const [cancelTargetId, setCancelTargetId] = useState<string | null>(null);
+    const [cancelLoading, setCancelLoading] = useState<boolean>(false);
+
+    // Modal state for create invitation
     const [modalOpen, setModalOpen] = useState(false);
     const [createLoading, setCreateLoading] = useState(false);
     const [form, setForm] = useState({
@@ -39,6 +43,9 @@ export const HostInvitationsPage: React.FC = () => {
         role: 'tenant' as 'tenant' | 'guest',
         startDate: '',
         endDate: '',
+        price: '',
+        deposit: '',
+        prepayment: '',
         comment: '',
     });
 
@@ -53,7 +60,12 @@ export const HostInvitationsPage: React.FC = () => {
             setInvitations(invData);
             setListings(listData);
             if (listData.length > 0 && !form.listingId) {
-                setForm((prev) => ({ ...prev, listingId: listData[0].id }));
+                const first = listData[0];
+                setForm((prev) => ({
+                    ...prev,
+                    listingId: first.id,
+                    price: first.price ? String(first.price) : prev.price,
+                }));
             }
         } catch (err) {
             setError(err instanceof Error ? err.message : 'Не удалось загрузить приглашения');
@@ -69,6 +81,15 @@ export const HostInvitationsPage: React.FC = () => {
     const handleFilterChange = (filter: string) => {
         setStatusFilter(filter);
         void loadData(filter);
+    };
+
+    const handleListingSelect = (listingId: string) => {
+        const found = listings.find((l) => l.id === listingId);
+        setForm((prev) => ({
+            ...prev,
+            listingId,
+            price: found?.price ? String(found.price) : prev.price,
+        }));
     };
 
     const handleCreateSubmit = async (e: React.FormEvent) => {
@@ -88,20 +109,27 @@ export const HostInvitationsPage: React.FC = () => {
             await InvitationsService.create({
                 listingId: form.listingId,
                 tenantEmail: form.tenantEmail,
-                tenantName: form.tenantName,
+                tenantName: form.tenantName || undefined,
                 role: form.role,
                 startDate: form.startDate || null,
                 endDate: form.endDate || null,
+                price: form.price ? Number(form.price) : undefined,
+                deposit: form.deposit ? Number(form.deposit) : undefined,
+                prepayment: form.prepayment ? Number(form.prepayment) : undefined,
                 comment: form.comment || null,
             });
             setModalOpen(false);
+            const first = listings[0];
             setForm({
-                listingId: listings[0]?.id || '',
+                listingId: first?.id || '',
                 tenantEmail: '',
                 tenantName: '',
                 role: 'tenant',
                 startDate: '',
                 endDate: '',
+                price: first?.price ? String(first.price) : '',
+                deposit: '',
+                prepayment: '',
                 comment: '',
             });
             setSuccessMessage('Приглашение успешно создано и отправлено на email жильца');
@@ -129,19 +157,20 @@ export const HostInvitationsPage: React.FC = () => {
         }
     };
 
-    const handleCancel = async (id: string) => {
-        if (!window.confirm('Отозвать это приглашение? Ссылка станет недействительной.')) return;
-        setPendingId(id);
+    const handleCancelConfirmed = async () => {
+        if (!cancelTargetId) return;
+        setCancelLoading(true);
         setError(null);
         try {
-            await InvitationsService.cancel(id);
-            setSuccessMessage('Приглашение отозвано');
+            await InvitationsService.cancel(cancelTargetId);
+            setSuccessMessage('Приглашение успешно отозвано');
             setTimeout(() => setSuccessMessage(null), 4000);
+            setCancelTargetId(null);
             await loadData();
         } catch (err) {
             setError(err instanceof Error ? err.message : 'Не удалось отозвать приглашение');
         } finally {
-            setPendingId(null);
+            setCancelLoading(false);
         }
     };
 
@@ -169,6 +198,8 @@ export const HostInvitationsPage: React.FC = () => {
                 return `${styles.badge} ${styles.badgePending}`;
         }
     };
+
+    const currentTabLabel = TAB_FILTERS.find((f) => f.key === statusFilter)?.label || statusFilter;
 
     return (
         <div className={styles.root}>
@@ -210,27 +241,52 @@ export const HostInvitationsPage: React.FC = () => {
                     </button>
                 </div>
             )}
+
             {successMessage && <div className={styles.success}>{successMessage}</div>}
 
             {loading && (
-                <div className={styles.loading}>
-                    Загрузка списка приглашений...
+                <div className={styles.list}>
+                    <div className={styles.loading}>
+                        Загрузка списка приглашений...
+                    </div>
+                    {[1, 2, 3].map((idx) => (
+                        <div key={idx} className={styles.skeletonCard}>
+                            <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
+                                <div style={{ width: '4rem', height: '4rem', borderRadius: '0.5rem', background: '#f1f5f9' }} />
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', flex: 1 }}>
+                                    <div className={styles.skeletonLine} style={{ width: '40%' }} />
+                                    <div className={styles.skeletonLine} style={{ width: '25%' }} />
+                                </div>
+                            </div>
+                            <div className={styles.skeletonLine} style={{ width: '100%', height: '2.5rem' }} />
+                        </div>
+                    ))}
                 </div>
             )}
 
             {!loading && invitations && invitations.length === 0 && (
                 <div className={styles.empty}>
-                    <h3>{statusFilter === 'all' ? 'Пока нет приглашений' : 'В этой категории ничего не найдено'}</h3>
+                    <h3>{statusFilter === 'all' ? 'Пока нет приглашений' : 'В этой категории пока нет приглашений'}</h3>
                     <p>
-                        Отправьте приглашение арендатору или гостю по email, чтобы он мог принять условия и быстро заселиться.
+                        {statusFilter === 'all'
+                            ? 'Отправьте приглашение арендатору или гостю по email, чтобы запустить процесс заселения.'
+                            : `Приглашений со статусом «${currentTabLabel}» не найдено.`}
                     </p>
-                    {statusFilter === 'all' && (
+                    {statusFilter === 'all' ? (
                         <button
                             type="button"
                             className={styles.primaryBtn}
                             onClick={() => setModalOpen(true)}
                         >
                             Создать первое приглашение
+                        </button>
+                    ) : (
+                        <button
+                            type="button"
+                            className={styles.secondaryActionBtn}
+                            onClick={() => handleFilterChange('all')}
+                        >
+                            Показать все приглашения
                         </button>
                     )}
                 </div>
@@ -245,12 +301,17 @@ export const HostInvitationsPage: React.FC = () => {
                             : inv.startDate
                             ? `с ${inv.startDate}`
                             : 'Без точных дат';
+                        const isActionable = (inv.status === 'pending' || inv.status === 'opened') && !inv.contractSigned;
 
                         return (
                             <article key={inv.id} className={styles.card}>
                                 <div className={styles.cardTop}>
                                     <div className={styles.propInfo}>
-                                        <div className={styles.propCover}>
+                                        <Link
+                                            href={`/listings/${inv.listingId}`}
+                                            className={styles.propCover}
+                                            title="Перейти к помещению"
+                                        >
                                             <Image
                                                 src={cover}
                                                 alt={inv.listing?.title || 'Объект'}
@@ -258,13 +319,13 @@ export const HostInvitationsPage: React.FC = () => {
                                                 style={{ objectFit: 'cover' }}
                                                 sizes="4rem"
                                             />
-                                        </div>
+                                        </Link>
                                         <div className={styles.propMeta}>
                                             <Link href={`/listings/${inv.listingId}`} className={styles.propTitle}>
                                                 {inv.listing?.title || 'Помещение'}
                                             </Link>
                                             <div className={styles.propAddress}>
-                                                {inv.listing?.city ? `${inv.listing.city}, ` : ''}{inv.listing?.address}
+                                                {inv.listing?.city ? `${inv.listing.city}, ` : ''}{inv.listing?.address || 'Адрес не указан'}
                                             </div>
                                         </div>
                                     </div>
@@ -277,24 +338,42 @@ export const HostInvitationsPage: React.FC = () => {
                                 </div>
 
                                 <div className={styles.tenantRow}>
-                                    <div>
-                                        <strong>Арендатор:</strong> {inv.tenantName || 'Не указано'}
+                                    <div className={styles.fieldItem}>
+                                        <span className={styles.fieldLabel}>Арендатор</span>
+                                        <span className={styles.fieldValue}>{inv.tenantName || 'Не указано'}</span>
                                     </div>
-                                    <div>
-                                        <strong>Email:</strong> {inv.tenantEmail}
+                                    <div className={styles.fieldItem}>
+                                        <span className={styles.fieldLabel}>Email</span>
+                                        <span className={styles.fieldValue}>{inv.tenantEmail}</span>
                                     </div>
-                                    <div>
-                                        <strong>Помещение:</strong>{' '}
-                                        <Link href={`/listings/${inv.listingId}`} style={{ color: 'inherit', textDecoration: 'underline' }}>
+                                    <div className={styles.fieldItem}>
+                                        <span className={styles.fieldLabel}>Помещение</span>
+                                        <Link href={`/listings/${inv.listingId}`} className={styles.linkInline}>
                                             {inv.listing?.title || 'Помещение'}
                                         </Link>
                                     </div>
-                                    <div>
-                                        <strong>Даты:</strong> {datesText}
+                                    <div className={styles.fieldItem}>
+                                        <span className={styles.fieldLabel}>Даты</span>
+                                        <span className={styles.fieldValue}>{datesText}</span>
                                     </div>
-                                    <div>
-                                        <strong>Роль:</strong> {inv.role === 'guest' ? 'Гость' : 'Арендатор'}
-                                    </div>
+                                    {inv.price != null && (
+                                        <div className={styles.fieldItem}>
+                                            <span className={styles.fieldLabel}>Стоимость</span>
+                                            <span className={styles.fieldValue}>{inv.price.toLocaleString('ru-RU')} ₽ / мес</span>
+                                        </div>
+                                    )}
+                                    {inv.deposit != null && inv.deposit > 0 && (
+                                        <div className={styles.fieldItem}>
+                                            <span className={styles.fieldLabel}>Залог</span>
+                                            <span className={styles.fieldValue}>{inv.deposit.toLocaleString('ru-RU')} ₽</span>
+                                        </div>
+                                    )}
+                                    {inv.prepayment != null && inv.prepayment > 0 && (
+                                        <div className={styles.fieldItem}>
+                                            <span className={styles.fieldLabel}>Предоплата</span>
+                                            <span className={styles.fieldValue}>{inv.prepayment.toLocaleString('ru-RU')} ₽</span>
+                                        </div>
+                                    )}
                                 </div>
 
                                 {inv.comment && (
@@ -309,6 +388,9 @@ export const HostInvitationsPage: React.FC = () => {
                                         {(inv.status === 'pending' || inv.status === 'opened') && (
                                             <span> · Действительно до: {new Date(inv.expiresAt).toLocaleDateString('ru-RU')}</span>
                                         )}
+                                        {inv.contractSigned && (
+                                            <span className={styles.signedTag}> · Договор подписан</span>
+                                        )}
                                     </div>
 
                                     <div className={styles.actions}>
@@ -316,16 +398,18 @@ export const HostInvitationsPage: React.FC = () => {
                                             Открыть карточку
                                         </Link>
 
-                                        <button
-                                            type="button"
-                                            onClick={() => handleCopyLink(inv.token)}
-                                            className={styles.actionBtn}
-                                            title="Скопировать ссылку для жильца"
-                                        >
-                                            Копировать ссылку
-                                        </button>
+                                        {inv.status !== 'cancelled' && (
+                                            <button
+                                                type="button"
+                                                onClick={() => handleCopyLink(inv.token)}
+                                                className={styles.actionBtn}
+                                                title="Скопировать ссылку для жильца"
+                                            >
+                                                Копировать ссылку
+                                            </button>
+                                        )}
 
-                                        {(inv.status === 'pending' || inv.status === 'opened' || inv.status === 'expired') && (
+                                        {(inv.status === 'pending' || inv.status === 'opened' || inv.status === 'expired') && !inv.contractSigned && (
                                             <button
                                                 type="button"
                                                 onClick={() => handleResend(inv.id)}
@@ -336,14 +420,14 @@ export const HostInvitationsPage: React.FC = () => {
                                             </button>
                                         )}
 
-                                        {(inv.status === 'pending' || inv.status === 'opened') && (
+                                        {isActionable && (
                                             <button
                                                 type="button"
-                                                onClick={() => handleCancel(inv.id)}
+                                                onClick={() => setCancelTargetId(inv.id)}
                                                 disabled={pendingId === inv.id}
                                                 className={styles.dangerActionBtn}
                                             >
-                                                {pendingId === inv.id ? 'Отмена...' : 'Отозвать'}
+                                                Отозвать
                                             </button>
                                         )}
                                     </div>
@@ -351,6 +435,54 @@ export const HostInvitationsPage: React.FC = () => {
                             </article>
                         );
                     })}
+                </div>
+            )}
+
+            {/* Модальное окно подтверждения отзыва приглашения (UC-15) */}
+            {cancelTargetId && (
+                <div
+                    className={styles.modalBackdrop}
+                    onClick={() => !cancelLoading && setCancelTargetId(null)}
+                >
+                    <div
+                        className={styles.modalCard}
+                        style={{ maxWidth: '28rem' }}
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <div className={styles.modalHead}>
+                            <h2>Отозвать приглашение?</h2>
+                            <button
+                                type="button"
+                                className={styles.closeBtn}
+                                onClick={() => setCancelTargetId(null)}
+                                disabled={cancelLoading}
+                            >
+                                ×
+                            </button>
+                        </div>
+                        <p style={{ color: '#475569', fontSize: '0.875rem', lineHeight: 1.5, margin: 0 }}>
+                            Приглашение станет недействительным, а арендатор больше не сможет принять его. Ссылка будет заблокирована.
+                        </p>
+                        <div className={styles.modalFooter}>
+                            <button
+                                type="button"
+                                className={styles.cancelBtn}
+                                onClick={() => setCancelTargetId(null)}
+                                disabled={cancelLoading}
+                            >
+                                Не отзывать
+                            </button>
+                            <button
+                                type="button"
+                                className={styles.dangerActionBtn}
+                                style={{ height: '2.5rem', padding: '0 1.25rem' }}
+                                onClick={handleCancelConfirmed}
+                                disabled={cancelLoading}
+                            >
+                                {cancelLoading ? 'Отзыв...' : 'Да, отозвать'}
+                            </button>
+                        </div>
+                    </div>
                 </div>
             )}
 
@@ -375,7 +507,7 @@ export const HostInvitationsPage: React.FC = () => {
                                 <select
                                     className={styles.select}
                                     value={form.listingId}
-                                    onChange={(e) => setForm({ ...form, listingId: e.target.value })}
+                                    onChange={(e) => handleListingSelect(e.target.value)}
                                     required
                                 >
                                     {listings.length === 0 ? (
@@ -419,7 +551,7 @@ export const HostInvitationsPage: React.FC = () => {
                                     <select
                                         className={styles.select}
                                         value={form.role}
-                                        onChange={(e) => setForm({ ...form, role: e.target.value as any })}
+                                        onChange={(e) => setForm({ ...form, role: e.target.value as 'tenant' | 'guest' })}
                                     >
                                         <option value="tenant">Арендатор</option>
                                         <option value="guest">Гость</option>
@@ -445,6 +577,44 @@ export const HostInvitationsPage: React.FC = () => {
                                         className={styles.input}
                                         value={form.endDate}
                                         onChange={(e) => setForm({ ...form, endDate: e.target.value })}
+                                    />
+                                </div>
+                            </div>
+
+                            <div className={styles.grid3}>
+                                <div className={styles.field}>
+                                    <label>Стоимость (₽/мес)</label>
+                                    <input
+                                        type="number"
+                                        min="0"
+                                        className={styles.input}
+                                        placeholder="50 000"
+                                        value={form.price}
+                                        onChange={(e) => setForm({ ...form, price: e.target.value })}
+                                    />
+                                </div>
+
+                                <div className={styles.field}>
+                                    <label>Залог (₽)</label>
+                                    <input
+                                        type="number"
+                                        min="0"
+                                        className={styles.input}
+                                        placeholder="25 000"
+                                        value={form.deposit}
+                                        onChange={(e) => setForm({ ...form, deposit: e.target.value })}
+                                    />
+                                </div>
+
+                                <div className={styles.field}>
+                                    <label>Предоплата (₽)</label>
+                                    <input
+                                        type="number"
+                                        min="0"
+                                        className={styles.input}
+                                        placeholder="0"
+                                        value={form.prepayment}
+                                        onChange={(e) => setForm({ ...form, prepayment: e.target.value })}
                                     />
                                 </div>
                             </div>
