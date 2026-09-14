@@ -282,10 +282,24 @@ export class InvitationsRepo {
                             title = 'Приглашение отозвано владельцем';
                             description = 'Ссылка заблокирована, действие приглашения прекращено';
                             break;
-                        case 'invitation.updated':
+                        case 'invitation.updated': {
                             title = 'Условия приглашения обновлены';
-                            description = 'Владелец изменил параметры проживания';
+                            const fieldLabels: Record<string, string> = {
+                                tenantName: 'имя арендатора',
+                                startDate: 'дата заезда',
+                                endDate: 'дата выезда',
+                                price: 'стоимость',
+                                deposit: 'залог',
+                                prepayment: 'предоплата',
+                                comment: 'комментарий',
+                            };
+                            const fields = (ev.payload?.updatedFields as string[] || [])
+                                .map((f) => fieldLabels[f] || f);
+                            description = fields.length
+                                ? `Изменения внесены владельцем: ${fields.join(', ')}`
+                                : 'Владелец изменил параметры проживания';
                             break;
+                        }
                         default:
                             title = ev.event_type;
                             break;

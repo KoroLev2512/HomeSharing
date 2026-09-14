@@ -224,6 +224,12 @@ export default function InvitationTokenPage({
 
                     {error && <div className={styles.errorBanner}>{error}</div>}
 
+                    {invitation.updatedAt && invitation.updatedAt !== invitation.createdAt && (
+                        <div className={styles.roleInfoBanner} style={{ borderColor: '#cbd5e1', background: '#f8fafc', color: '#334155' }}>
+                            Условия приглашения были обновлены владельцем {new Date(invitation.updatedAt).toLocaleDateString('ru-RU')}. Ниже представлены актуальные параметры проживания.
+                        </div>
+                    )}
+
                     {guestRoleActivated && (
                         <div className={styles.roleInfoBanner}>
                             Для работы с приглашением интерфейс автоматически переключён в сценарий Гостя.

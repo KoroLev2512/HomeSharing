@@ -280,7 +280,7 @@ export default function HostInvitationDetailPage(props: {
                 </div>
                 {wasUpdated && (
                     <div className={styles.updatedBadge}>
-                        Обновлено: {new Date(invitation.updatedAt).toLocaleString('ru-RU')}
+                        Обновлено: {new Date(invitation.updatedAt).toLocaleString('ru-RU')} (Владелец)
                     </div>
                 )}
             </header>
@@ -473,6 +473,11 @@ export default function HostInvitationDetailPage(props: {
                                     {h.description && (
                                         <div className={styles.timelineDesc}>{h.description}</div>
                                     )}
+                                    {h.actorUserId && (
+                                        <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '0.2rem' }}>
+                                            Автор изменения: {h.actorUserId === invitation.hostUserId ? 'Владелец' : h.actorUserId}
+                                        </div>
+                                    )}
                                 </div>
                             ))}
                         </div>
@@ -517,6 +522,30 @@ export default function HostInvitationDetailPage(props: {
                     {invitation.contractSigned && (
                         <div className={styles.contractNotice}>
                             Действия недоступны: договор аренды подписан.
+                        </div>
+                    )}
+
+                    {!invitation.contractSigned && invitation.status === 'accepted' && (
+                        <div className={styles.contractNotice}>
+                            Редактирование условий недоступно: приглашение уже принято гостем.
+                        </div>
+                    )}
+
+                    {!invitation.contractSigned && invitation.status === 'cancelled' && (
+                        <div className={styles.contractNotice}>
+                            Редактирование условий недоступно: приглашение отозвано.
+                        </div>
+                    )}
+
+                    {!invitation.contractSigned && invitation.status === 'declined' && (
+                        <div className={styles.contractNotice}>
+                            Редактирование условий недоступно: гость отклонил приглашение.
+                        </div>
+                    )}
+
+                    {!invitation.contractSigned && invitation.status === 'expired' && (
+                        <div className={styles.contractNotice}>
+                            Редактирование условий недоступно: срок действия приглашения истёк.
                         </div>
                     )}
 
