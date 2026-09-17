@@ -69,4 +69,32 @@ export class CheckoutGuestService {
 
         return res.json();
     }
+
+    /**
+     * Подтвердить выселение наймодателем (Epic 10, Stage 2)
+     */
+    static async confirmCheckout(
+        id: string,
+        input: {
+            depositAction?: import('@/shared/types/contract').DepositAction;
+            depositRefundAmount?: number;
+            depositDeductions?: import('@/shared/types/contract').IDepositDeduction[];
+            hostComment?: string | null;
+        } = {},
+    ): Promise<{ contract: import('@/shared/types/contract').IContract; checkoutData: ICheckoutReport }> {
+        const res = await fetch(`/api/checkout/${encodeURIComponent(id)}/confirm`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(input),
+        });
+
+        if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            throw new Error(err.error || 'Не удалось подтвердить выселение');
+        }
+
+        return res.json();
+    }
 }
+
+export const CheckoutService = CheckoutGuestService;

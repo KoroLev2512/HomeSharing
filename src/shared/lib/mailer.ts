@@ -948,6 +948,90 @@ export async function sendGuestCheckoutReportEmail(to: string, params: {
     });
 }
 
+export async function sendCheckoutConfirmedEmail(to: string, params: {
+    contractNumber: string;
+    propertyTitle: string;
+    propertyAddress: string;
+    tenantName: string;
+    confirmedAt: string;
+    depositRefundAmount: number;
+    depositDeductions?: { reason: string; amount: number }[];
+    hostComment?: string | null;
+    viewLink: string;
+}): Promise<void> {
+    const formattedDate = new Date(params.confirmedAt).toLocaleString('ru-RU', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+    });
+
+    if (!process.env.SMTP_HOST || !process.env.SMTP_USER) {
+        console.log(`\n==================== [DEV CHECKOUT CONFIRMED EMAIL] ====================`);
+        console.log(`📨 Получатель (Наниматель): ${to}`);
+        console.log(`📄 Договор: ${params.contractNumber}`);
+        console.log(`🏠 Объект: ${params.propertyTitle} (${params.propertyAddress})`);
+        console.log(`👤 Наниматель: ${params.tenantName}`);
+        console.log(`💰 Сумма к возврату залога: ${params.depositRefundAmount} ₽`);
+        if (params.depositDeductions && params.depositDeductions.length > 0) {
+            console.log(`✂️ Удержания: ${params.depositDeductions.map((d) => `${d.reason} (-${d.amount} ₽)`).join(', ')}`);
+        }
+        console.log(`📍 Время подтверждения: ${formattedDate}`);
+        if (params.hostComment) console.log(`💬 Комментарий наймодателя: ${params.hostComment}`);
+        console.log(`🔗 Ссылка: ${params.viewLink}`);
+        console.log(`========================================================================\n`);
+    }
+
+    const deductionsHtml =
+        params.depositDeductions && params.depositDeductions.length > 0
+            ? `<div style="margin-top: 0.5rem; padding-top: 0.5rem; border-top: 1px dashed #cbd5e1;">
+                <strong>Удержания из залога:</strong>
+                <ul style="margin: 0.25rem 0 0; padding-left: 1.25rem; color: #dc2626;">
+                    ${params.depositDeductions.map((d) => `<li>${d.reason}: -${d.amount.toLocaleString('ru-RU')} ₽</li>`).join('')}
+                </ul>
+              </div>`
+            : '';
+
+    await safelySendMail({
+        from: defaultFrom,
+        to,
+        subject: `Выселение подтверждено наймодателем (${params.propertyTitle}) — HomeSharing`,
+        html: `
+            <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 2.5rem 1.75rem; color: #1e293b; background: #ffffff; border-radius: 1rem; border: 1px solid #e2e8f0;">
+                <div style="margin-bottom: 1.5rem; text-align: center;">
+                    <span style="font-size: 1.5rem; font-weight: 700; color: #0f172a; letter-spacing: -0.025em;">HomeSharing</span>
+                </div>
+                <div style="text-align: center; margin-bottom: 1rem;">
+                    <span style="display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; background: #dcfce7; color: #166534; border-radius: 50%; font-size: 1.5rem;">✓</span>
+                </div>
+                <h1 style="font-size: 1.35rem; font-weight: 600; margin: 0 0 0.75rem; color: #0f172a; text-align: center;">
+                    Выселение подтверждено
+                </h1>
+                <p style="margin: 0 0 1.5rem; color: #64748b; line-height: 1.6; font-size: 0.95rem; text-align: center;">
+                    Наймодатель проверил отчет о выселении по договору <strong>${params.contractNumber}</strong> и подтвердил сдачу жилья.
+                </p>
+
+                <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 0.75rem; padding: 1.25rem; margin: 1.5rem 0; font-size: 0.9rem;">
+                    <p style="margin: 0 0 0.5rem;"><strong>Объект:</strong> ${params.propertyTitle} (${params.propertyAddress})</p>
+                    <p style="margin: 0 0 0.5rem;"><strong>Время подтверждения:</strong> ${formattedDate}</p>
+                    <p style="margin: 0 0 0.5rem;"><strong>Сумма возврата залога:</strong> <span style="font-size: 1.05rem; font-weight: 700; color: #166534;">${params.depositRefundAmount.toLocaleString('ru-RU')} ₽</span></p>
+                    ${deductionsHtml}
+                    ${params.hostComment ? `<p style="margin: 0.5rem 0 0; color: #334155;"><strong>Комментарий наймодателя:</strong> «${params.hostComment}»</p>` : ''}
+                </div>
+
+                <div style="text-align: center; margin: 2rem 0 1.5rem;">
+                    <a href="${params.viewLink}"
+                       style="display: inline-block; padding: 0.85rem 2.25rem; background: #0f172a; color: #ffffff;
+                              text-decoration: none; border-radius: 0.75rem; font-size: 0.95rem; font-weight: 600;">
+                        Перейти к карточке договора
+                    </a>
+                </div>
+            </div>
+        `,
+    });
+}
+
 
 
 

@@ -8,6 +8,7 @@ import { ContractDocumentView } from '@/widgets/Contract/ContractDocumentView';
 import { ContractSignModal } from '@/widgets/Contract/ContractSignModal';
 import { ContractCancelModal } from '@/widgets/Contract/ContractCancelModal';
 import { ContractCompleteModal } from '@/widgets/Contract/ContractCompleteModal';
+import { HostCheckoutModal } from '@/widgets/Contract/HostCheckoutModal';
 import styles from './styles.module.scss';
 
 export default function HostContractDetailPage(props: {
@@ -22,6 +23,7 @@ export default function HostContractDetailPage(props: {
     const [isSignModalOpen, setIsSignModalOpen] = useState<boolean>(false);
     const [isCancelModalOpen, setIsCancelModalOpen] = useState<boolean>(false);
     const [isCompleteModalOpen, setIsCompleteModalOpen] = useState<boolean>(false);
+    const [isCheckoutModalOpen, setIsCheckoutModalOpen] = useState<boolean>(false);
     const [cancelActionType, setCancelActionType] = useState<'decline' | 'cancel_move_in'>('decline');
     const [error, setError] = useState<string | null>(null);
     const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -262,6 +264,18 @@ export default function HostContractDetailPage(props: {
                         </button>
                     )}
 
+                    {contract.status === 'active' && contract.checkoutData?.status === 'submitted' && (
+                        <button
+                            type="button"
+                            onClick={() => setIsCheckoutModalOpen(true)}
+                            disabled={actionLoading}
+                            className={styles.primaryBtn}
+                            style={{ background: '#2563eb', borderColor: '#2563eb' }}
+                        >
+                            📦 Проверить выселение гостя →
+                        </button>
+                    )}
+
                     {canComplete && (
                         <button
                             type="button"
@@ -412,6 +426,69 @@ export default function HostContractDetailPage(props: {
                     </div>
                 )}
 
+                {contract.checkoutData && (
+                    <div
+                        style={{
+                            marginTop: '0.75rem',
+                            padding: '1rem 1.25rem',
+                            background: contract.checkoutData.status === 'submitted' ? '#eff6ff' : '#f0fdf4',
+                            border: contract.checkoutData.status === 'submitted' ? '2px solid #3b82f6' : '1px solid #bbf7d0',
+                            borderRadius: '0.75rem',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: '0.625rem',
+                        }}
+                    >
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
+                            <span style={{ fontWeight: 700, color: contract.checkoutData.status === 'submitted' ? '#1d4ed8' : '#166534', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                                <span>{contract.checkoutData.status === 'submitted' ? '📦' : '✓'}</span>
+                                <span>
+                                    {contract.checkoutData.status === 'submitted'
+                                        ? 'Гость отправил отчет о выселении'
+                                        : 'Выселение подтверждено наймодателем онлайн'}
+                                </span>
+                            </span>
+                            <span style={{ fontSize: '0.8125rem', color: '#64748b' }}>
+                                {new Date(contract.checkoutData.submittedAt).toLocaleString('ru-RU')}
+                            </span>
+                        </div>
+
+                        <div style={{ fontSize: '0.875rem', color: '#334155', display: 'flex', gap: '1.25rem', flexWrap: 'wrap' }}>
+                            <div>
+                                <strong>Ключи:</strong> {contract.checkoutData.keysReturnMethod}
+                                {contract.checkoutData.keysReturnNote ? ` (${contract.checkoutData.keysReturnNote})` : ''}
+                            </div>
+                            <div>
+                                <strong>Фото выезда:</strong>{' '}
+                                {(contract.checkoutData.roomsPhotos || []).reduce((s, r) => s + (r.photoUrls?.length || 0), 0) +
+                                    (contract.checkoutData.metersData?.photoUrls?.length || 0)}{' '}
+                                фото
+                            </div>
+                            {contract.checkoutData.status === 'confirmed' && (
+                                <div>
+                                    <strong>Возврат залога:</strong>{' '}
+                                    <span style={{ color: '#166534', fontWeight: 600 }}>
+                                        {contract.checkoutData.depositRefundAmount?.toLocaleString('ru-RU') || 0} ₽
+                                    </span>
+                                </div>
+                            )}
+                        </div>
+
+                        {contract.checkoutData.status === 'submitted' && (
+                            <div style={{ marginTop: '0.5rem' }}>
+                                <button
+                                    type="button"
+                                    onClick={() => setIsCheckoutModalOpen(true)}
+                                    className={styles.primaryBtn}
+                                    style={{ margin: 0, padding: '0.5rem 1rem', fontSize: '0.875rem', background: '#2563eb' }}
+                                >
+                                    🔎 Проверить фото, счётчики и подтвердить выселение
+                                </button>
+                            </div>
+                        )}
+                    </div>
+                )}
+
                 {contract.status === 'active' && (
                     <div className={styles.alertSuccess}>
                         ✓ Договор найма действует. Заселение подтверждено, период проживания открыт.
@@ -501,6 +578,19 @@ export default function HostContractDetailPage(props: {
                         setContract(updated);
                         setIsCompleteModalOpen(false);
                         setSuccessMessage('Договор найма успешно завершён. Доступы аннулированы.');
+                    }}
+                />
+            )}
+            {/* Модальное окно проверки онлайн-выселения */}
+            {contract && contract.checkoutData && (
+                <HostCheckoutModal
+                    isOpen={isCheckoutModalOpen}
+                    onClose={() => setIsCheckoutModalOpen(false)}
+                    contract={contract}
+                    onSuccess={(updated) => {
+                        setContract(updated);
+                        setIsCheckoutModalOpen(false);
+                        setSuccessMessage('Выселение успешно подтверждено! Договор найма завершён, залог зафиксирован к возврату.');
                     }}
                 />
             )}

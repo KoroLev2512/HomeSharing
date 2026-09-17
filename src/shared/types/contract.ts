@@ -95,8 +95,10 @@ export interface IContractCancellation {
 
 export interface IContractCompletion {
     completedAt: string;
-    completedByUserId: string;
+    completedByUserId?: string | null;
     returnDepositConfirmed: boolean;
+    depositReturned?: boolean;
+    depositReturnAmount?: number;
     note?: string | null;
 }
 
@@ -153,6 +155,13 @@ export interface ICheckinInspection {
 
 export type KeysReturnMethod = 'keybox' | 'left_inside' | 'concierge' | 'in_person';
 
+export type DepositAction = 'full_refund' | 'partial_refund' | 'withheld';
+
+export interface IDepositDeduction {
+    reason: string;
+    amount: number;
+}
+
 export interface ICheckoutReport {
     submittedAt: string;
     submittedByUserId?: string | null;
@@ -163,6 +172,13 @@ export interface ICheckoutReport {
     keysReturnNote?: string | null;
     guestComment?: string | null;
     status: 'submitted' | 'confirmed';
+    confirmedAt?: string | null;
+    confirmedByUserId?: string | null;
+    confirmedByName?: string | null;
+    depositAction?: DepositAction;
+    depositRefundAmount?: number;
+    depositDeductions?: IDepositDeduction[];
+    hostComment?: string | null;
 }
 
 export interface IContract {

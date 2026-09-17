@@ -16,6 +16,8 @@ import type {
     IInspectionMeters,
     ICheckoutReport,
     KeysReturnMethod,
+    DepositAction,
+    IDepositDeduction,
     ContractStatus,
     LegalMode,
 } from '@/shared/types/contract';
@@ -32,6 +34,7 @@ import {
     sendGuestArrivedEmail,
     sendCheckinInspectionEmail,
     sendGuestCheckoutReportEmail,
+    sendCheckoutConfirmedEmail,
 } from '@/shared/lib/mailer';
 
 interface ContractRow {
@@ -2130,6 +2133,184 @@ export class ContractsRepo {
                     keysReturnNote: checkoutData.keysReturnNote,
                     metersSummary,
                     guestComment: checkoutData.guestComment,
+                    viewLink: `${process.env.NEXTAUTH_URL || 'http://localhost:3000'}/contracts/${contract.id}`,
+                });
+            } catch {}
+        }
+
+        return updatedContract;
+    }
+
+    /**
+     * Подтверждение выселения наймодателем (Epic 10, Stage 2)
+     */
+    static async confirmCheckout(
+        contractId: string,
+        actor: { userId?: string; email?: string } = {},
+        input: {
+            depositAction?: DepositAction;
+            depositRefundAmount?: number;
+            depositDeductions?: IDepositDeduction[];
+            hostComment?: string | null;
+        } = {},
+    ): Promise<IContract> {
+        const contract = await this.getById(contractId);
+        if (!contract) {
+            throw new Error('Договор найма не найден');
+        }
+
+        // 1. Проверка прав: подтверждать выселение может только наймодатель
+        const isHost =
+            (actor.userId && contract.hostUserId === actor.userId) ||
+            (actor.email && contract.hostData?.email?.toLowerCase() === actor.email.toLowerCase());
+
+        if (!isHost) {
+            throw new Error('Подтверждать выселение может только арендодатель (наймодатель)');
+        }
+
+        // 2. Идемпотентность / защита от повторного подтверждения
+        if (contract.checkoutData?.status === 'confirmed') {
+            return contract;
+        }
+
+        // 3. Проверка отчета гостя: отчет должен быть предварительно подан
+        if (!contract.checkoutData) {
+            throw new Error('Гость еще не отправил отчет о выселении');
+        }
+
+        // 4. Проверка статуса: договор должен быть active (или fully_signed)
+        if (contract.status !== 'active' && contract.status !== 'fully_signed') {
+            throw new Error('Подтверждение выселения возможно только для действующего договора найма');
+        }
+
+        // 5. Валидация сумм залога
+        const contractDeposit = contract.deposit || 0;
+        let refundAmount = contractDeposit;
+
+        if (input.depositRefundAmount !== undefined) {
+            if (input.depositRefundAmount < 0) {
+                throw new Error('Сумма возврата залога не может быть отрицательной');
+            }
+            if (input.depositRefundAmount > contractDeposit) {
+                throw new Error(
+                    `Сумма возврата залога (${input.depositRefundAmount} ₽) не может превышать сумму залога по договору (${contractDeposit} ₽)`,
+                );
+            }
+            refundAmount = input.depositRefundAmount;
+        } else if (input.depositDeductions && input.depositDeductions.length > 0) {
+            const totalDeductions = input.depositDeductions.reduce((sum, d) => sum + (d.amount || 0), 0);
+            refundAmount = Math.max(0, contractDeposit - totalDeductions);
+        }
+
+        const now = new Date().toISOString();
+        const updatedCheckoutData: ICheckoutReport = {
+            ...contract.checkoutData,
+            status: 'confirmed',
+            confirmedAt: now,
+            confirmedByUserId: actor.userId || null,
+            confirmedByName: contract.hostData?.fullName || 'Наймодатель',
+            depositAction:
+                input.depositAction ||
+                (refundAmount === contractDeposit
+                    ? 'full_refund'
+                    : refundAmount === 0
+                    ? 'withheld'
+                    : 'partial_refund'),
+            depositRefundAmount: refundAmount,
+            depositDeductions: input.depositDeductions || [],
+            hostComment: input.hostComment?.trim() || null,
+        };
+
+        const completionData: IContractCompletion = {
+            completedAt: now,
+            completedByUserId: actor.userId || null,
+            returnDepositConfirmed: refundAmount > 0,
+            depositReturned: refundAmount > 0,
+            depositReturnAmount: refundAmount,
+            note: input.hostComment?.trim() || 'Выселение подтверждено наймодателем онлайн',
+        };
+
+        try {
+            const supabase = getServiceClient();
+            await supabase
+                .from('contracts')
+                .update({
+                    status: 'completed',
+                    checkout_data: updatedCheckoutData,
+                    completion_data: completionData,
+                    updated_at: now,
+                })
+                .eq('id', contract.id);
+        } catch {}
+
+        const updatedContract: IContract = {
+            ...contract,
+            status: 'completed',
+            checkoutData: updatedCheckoutData,
+            completionData,
+            updatedAt: now,
+        };
+
+        if (globalScope.__contractsStore) {
+            globalScope.__contractsStore.set(contract.id, updatedContract);
+        }
+
+        // Логирование событий в аудит-логе
+        try {
+            void RentalEventLog.write({
+                eventType: 'checkout.confirmed',
+                aggregateType: 'checkout',
+                aggregateId: contract.id,
+                actorUserId: actor.userId || 'host',
+                payload: {
+                    contractId: contract.id,
+                    contractNumber: contract.contractNumber,
+                    confirmedAt: now,
+                    depositRefundAmount: refundAmount,
+                    depositDeductions: updatedCheckoutData.depositDeductions,
+                    hostComment: updatedCheckoutData.hostComment,
+                },
+            });
+
+            void RentalEventLog.write({
+                eventType: 'checkout.completed',
+                aggregateType: 'checkout',
+                aggregateId: contract.id,
+                actorUserId: actor.userId || 'host',
+                payload: {
+                    contractId: contract.id,
+                    contractNumber: contract.contractNumber,
+                    completedAt: now,
+                },
+            });
+
+            void RentalEventLog.write({
+                eventType: 'contract.completed',
+                aggregateType: 'contract',
+                aggregateId: contract.id,
+                actorUserId: actor.userId || 'host',
+                payload: {
+                    contractId: contract.id,
+                    contractNumber: contract.contractNumber,
+                    completedAt: now,
+                    depositReturnAmount: refundAmount,
+                    note: completionData.note,
+                },
+            });
+        } catch {}
+
+        // Отправка email нанимателю
+        if (contract.tenantEmail) {
+            try {
+                void sendCheckoutConfirmedEmail(contract.tenantEmail, {
+                    contractNumber: contract.contractNumber,
+                    propertyTitle: contract.propertyData?.title || 'Жилое помещение',
+                    propertyAddress: contract.propertyData?.address || '',
+                    tenantName: contract.tenantData?.fullName || 'Наниматель',
+                    confirmedAt: now,
+                    depositRefundAmount: refundAmount,
+                    depositDeductions: updatedCheckoutData.depositDeductions,
+                    hostComment: updatedCheckoutData.hostComment,
                     viewLink: `${process.env.NEXTAUTH_URL || 'http://localhost:3000'}/contracts/${contract.id}`,
                 });
             } catch {}
