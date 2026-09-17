@@ -6,8 +6,10 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { InvitationsService } from '@/shared/lib/invitationsService';
+import { ContractsService } from '@/shared/lib/contractsService';
 import { MeService } from '@/shared/lib/meService';
 import type { IInvitation } from '@/shared/types/invitation';
+import type { IContract } from '@/shared/types/contract';
 import styles from './styles.module.scss';
 
 export default function InvitationTokenPage({
@@ -21,6 +23,7 @@ export default function InvitationTokenPage({
     const { data: session, status: authStatus, update: updateSession } = useSession();
 
     const [invitation, setInvitation] = useState<IInvitation | null>(null);
+    const [contract, setContract] = useState<IContract | null>(null);
     const [loading, setLoading] = useState(true);
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -56,6 +59,14 @@ export default function InvitationTokenPage({
         try {
             const data = await InvitationsService.getByToken(token);
             setInvitation(data);
+            if (data?.status === 'accepted') {
+                try {
+                    const linkedContract = await ContractsService.getByInvitationToken(token);
+                    setContract(linkedContract);
+                } catch {
+                    // Contract may not be created yet by the host
+                }
+            }
         } catch (err) {
             setError(err instanceof Error ? err.message : 'Не удалось загрузить данные приглашения');
         } finally {
@@ -241,12 +252,20 @@ export default function InvitationTokenPage({
                         <div className={`${styles.statusNotice} ${styles.noticeAccepted}`}>
                             <h3>Приглашение принято</h3>
                             <p>
-                                {successMessage || 'Вы успешно приняли приглашение. Теперь вы можете заполнить данные для договора аренды.'}
+                                {successMessage || (contract 
+                                    ? 'Договор найма сформирован владельцем и готов к ознакомлению.' 
+                                    : 'Вы успешно приняли приглашение. Теперь вы можете заполнить данные для договора аренды.')}
                             </p>
                             <div style={{ marginTop: '0.75rem', display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
-                                <Link href={`/onboarding/guest?invitationToken=${token}`} className={styles.primaryBtn}>
-                                    Заполнить данные для договора
-                                </Link>
+                                {contract ? (
+                                    <Link href={`/contracts/${contract.id}?token=${token}`} className={styles.primaryBtn}>
+                                        Просмотреть договор найма →
+                                    </Link>
+                                ) : (
+                                    <Link href={`/onboarding/guest?invitationToken=${token}`} className={styles.primaryBtn}>
+                                        Заполнить данные для договора
+                                    </Link>
+                                )}
                                 <Link href="/bookings" className={styles.secondaryBtn}>
                                     В мои бронирования
                                 </Link>

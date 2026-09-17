@@ -5,6 +5,7 @@ export interface AuthenticatedSession {
     userId: string;
     isHost: boolean;
     isAdmin: boolean;
+    email?: string | null;
 }
 
 /**
@@ -17,5 +18,6 @@ export const loadSession = async (): Promise<AuthenticatedSession | null> => {
         userId: session.user.id,
         isHost: Boolean(session.user.isHost),
         isAdmin: Boolean(session.user.isAdmin),
+        email: session.user.email ?? null,
     };
 };

@@ -16,6 +16,7 @@ const TABS = [
     { href: '/host/listings', label: 'Мои помещения' },
     { href: '/host/bookings', label: 'Заявки на бронирование' },
     { href: '/host/invitations', label: 'Приглашения' },
+    { href: '/host/contracts', label: 'Договоры найма' },
 ];
 
 export const HostShell: React.FC<IProps> = ({ children }) => {

@@ -1,0 +1,261 @@
+.documentSheet {
+  width: 100%;
+  max-width: 52rem;
+  margin: 0 auto;
+  background: #ffffff;
+  color: #0f172a;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.5rem;
+  box-shadow: 0 4px 24px rgba(15, 23, 42, 0.08);
+  padding: 3rem 2.5rem;
+  font-family: 'PT Serif', Georgia, 'Times New Roman', serif;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  box-sizing: border-box;
+
+  @media (max-width: 48rem) {
+    padding: 1.5rem 1rem;
+    font-size: 0.875rem;
+  }
+}
+
+.docHeader {
+  text-align: center;
+  margin-bottom: 2rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 2px solid #0f172a;
+}
+
+.docTitle {
+  font-size: 1.25rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  margin: 0 0 0.5rem 0;
+  color: #0f172a;
+}
+
+.docSubNumber {
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: #334155;
+  margin: 0 0 1rem 0;
+}
+
+.metaRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.875rem;
+  color: #475569;
+  font-style: italic;
+}
+
+.preamble {
+  margin-bottom: 1.75rem;
+  text-align: justify;
+  text-indent: 1.5rem;
+}
+
+.section {
+  margin-bottom: 1.5rem;
+}
+
+.sectionTitle {
+  font-size: 1rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  margin: 0 0 0.75rem 0;
+  color: #0f172a;
+  border-bottom: 1px solid #e2e8f0;
+  padding-bottom: 0.25rem;
+}
+
+.clause {
+  margin: 0 0 0.6rem 0;
+  text-align: justify;
+  text-indent: 1.25rem;
+}
+
+.signaturesGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2rem;
+  margin-top: 2.5rem;
+  padding-top: 1.5rem;
+  border-top: 2px solid #0f172a;
+
+  @media (max-width: 40rem) {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
+}
+
+.partyColumn {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.partyRoleTitle {
+  font-size: 0.95rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #0f172a;
+  margin: 0 0 0.5rem 0;
+}
+
+.partyDetails {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  color: #334155;
+}
+
+.sigPlaceholderBox {
+  margin-top: 1.25rem;
+  padding: 0.85rem;
+  border: 1px dashed #cbd5e1;
+  border-radius: 0.375rem;
+  background: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.8125rem;
+  color: #64748b;
+}
+
+.sigBadgeSigned,
+.sigStampSigned {
+  border: 1.5px solid #2563eb;
+  background: #f8fafc;
+  color: #1e3a8a;
+  padding: 0.75rem 0.875rem;
+  border-radius: 0.375rem;
+  position: relative;
+}
+
+.sigStampHeader {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #1d4ed8;
+  border-bottom: 1px solid #bfdbfe;
+  padding-bottom: 0.35rem;
+  margin-bottom: 0.35rem;
+  text-transform: uppercase;
+}
+
+.sigStampIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  background: #2563eb;
+  color: #ffffff;
+  border-radius: 50%;
+  font-size: 0.625rem;
+  font-weight: bold;
+}
+
+.sigStampBody {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: #1e293b;
+
+  strong {
+    color: #0f172a;
+  }
+}
+
+.sigBadgePending {
+  border-color: #3b82f6;
+  background: #eff6ff;
+  color: #1e40af;
+}
+
+.sigTitle {
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.sigDate {
+  font-size: 0.75rem;
+  color: #64748b;
+}
+
+.cancelledBanner {
+  background: #fff1f2;
+  border: 2px dashed #e11d48;
+  border-radius: 0.5rem;
+  padding: 1rem;
+  text-align: center;
+  margin-bottom: 1.5rem;
+}
+
+.cancelledTitle {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #be123c;
+  letter-spacing: 0.05em;
+  margin-bottom: 0.25rem;
+}
+
+.cancelledMeta {
+  font-size: 0.8125rem;
+  color: #9f1239;
+  line-height: 1.4;
+}
+
+/* ── Стили для печати (Ctrl+P / Command+P / Export to PDF) ──────────────── */
+@media print {
+  @page {
+    size: A4;
+    margin: 15mm 15mm 15mm 15mm;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  .documentSheet {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    font-size: 11pt !important;
+    line-height: 1.4 !important;
+    color: #000000 !important;
+  }
+
+  .docHeader {
+    border-bottom: 2pt solid #000000 !important;
+  }
+
+  .signaturesGrid {
+    border-top: 2pt solid #000000 !important;
+    page-break-inside: avoid;
+  }
+
+  .sigPlaceholderBox {
+    background: #ffffff !important;
+    border: 1pt solid #999999 !important;
+    color: #000000 !important;
+  }
+}

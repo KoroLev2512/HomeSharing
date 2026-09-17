@@ -527,7 +527,7 @@ export default function HostInvitationDetailPage(props: {
 
                     {!invitation.contractSigned && invitation.status === 'accepted' && (
                         <div className={styles.contractNotice}>
-                            Редактирование условий недоступно: приглашение уже принято гостем.
+                            Приглашение принято арендатором! Теперь вы можете перейти к заполнению параметров и оформлению договора найма.
                         </div>
                     )}
 
@@ -571,6 +571,15 @@ export default function HostInvitationDetailPage(props: {
                             </>
                         ) : (
                             <>
+                                {!invitation.contractSigned && invitation.status === 'accepted' && (
+                                    <Link
+                                        href={`/host/contracts/new?invitationId=${invitation.id}`}
+                                        className={styles.primaryBtn}
+                                    >
+                                        Оформить договор найма →
+                                    </Link>
+                                )}
+
                                 {canEdit && (
                                     <button
                                         type="button"

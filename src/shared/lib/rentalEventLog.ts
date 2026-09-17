@@ -28,7 +28,7 @@ export type NormalizationStatus =
 
 export interface RentalEventEntry {
     eventType:           EventType;
-    aggregateType:       'booking' | 'listing' | 'user' | 'access' | 'verification' | 'invitation';
+    aggregateType:       'booking' | 'listing' | 'user' | 'access' | 'verification' | 'invitation' | 'contract' | 'checkin';
     aggregateId:         string;
     correlationId?:      string;
     traceId?:            string;
@@ -77,6 +77,11 @@ export interface RentalEventRow {
     created_at:           string;
 }
 
+const globalScope = globalThis as any;
+if (!globalScope.__rentalEventsStore) {
+    globalScope.__rentalEventsStore = [];
+}
+
 // ── Service ──────────────────────────────────────────────────────────────────
 
 export class RentalEventLog {
@@ -89,6 +94,7 @@ export class RentalEventLog {
         const correlationId = entry.correlationId ?? createId();
 
         const row = {
+            id:                    createId(),
             event_type:            entry.eventType,
             aggregate_type:        entry.aggregateType,
             aggregate_id:          entry.aggregateId,
@@ -108,7 +114,10 @@ export class RentalEventLog {
             access_scope:          entry.accessScope ?? null,
             source_service:        entry.sourceService ?? 'web-bff',
             occurred_at:           entry.occurredAt ?? new Date().toISOString(),
+            created_at:            new Date().toISOString(),
         };
+
+        globalScope.__rentalEventsStore.unshift(row);
 
         const { error } = await supabase.from('rental_event_log').insert(row);
         if (error) {
@@ -128,6 +137,7 @@ export class RentalEventLog {
         const supabase = getServiceClient();
 
         const rows = entries.map((entry) => ({
+            id:                    createId(),
             event_type:            entry.eventType,
             aggregate_type:        entry.aggregateType,
             aggregate_id:          entry.aggregateId,
@@ -147,7 +157,12 @@ export class RentalEventLog {
             access_scope:          entry.accessScope ?? null,
             source_service:        entry.sourceService ?? 'web-bff',
             occurred_at:           entry.occurredAt ?? new Date().toISOString(),
+            created_at:            new Date().toISOString(),
         }));
+
+        for (const row of rows) {
+            globalScope.__rentalEventsStore.unshift(row);
+        }
 
         const { error } = await supabase.from('rental_event_log').insert(rows);
         if (error) {
@@ -176,8 +191,10 @@ export class RentalEventLog {
             .limit(limit);
 
         if (error) {
-            console.error('[RentalEventLog] getByAggregate error', error.message);
-            return [];
+            const mem = (globalScope.__rentalEventsStore as RentalEventRow[] || []).filter(
+                (r) => r.aggregate_type === aggregateType && r.aggregate_id === aggregateId
+            );
+            return mem.slice(0, limit);
         }
         return (data ?? []) as RentalEventRow[];
     }
