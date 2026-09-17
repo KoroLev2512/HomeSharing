@@ -151,6 +151,20 @@ export interface ICheckinInspection {
     status: 'completed';
 }
 
+export type KeysReturnMethod = 'keybox' | 'left_inside' | 'concierge' | 'in_person';
+
+export interface ICheckoutReport {
+    submittedAt: string;
+    submittedByUserId?: string | null;
+    submittedByName: string;
+    roomsPhotos: IInspectionRoom[];
+    metersData?: IInspectionMeters | null;
+    keysReturnMethod: KeysReturnMethod;
+    keysReturnNote?: string | null;
+    guestComment?: string | null;
+    status: 'submitted' | 'confirmed';
+}
+
 export interface IContract {
     id: string;
     contractNumber: string;
@@ -186,6 +200,7 @@ export interface IContract {
     terminationData?: IContractTermination | null;
     arrivalData?: ICheckinArrival | null;
     inspectionData?: ICheckinInspection | null;
+    checkoutData?: ICheckoutReport | null;
     createdAt: string;
     updatedAt: string;
     listing?: {

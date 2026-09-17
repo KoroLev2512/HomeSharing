@@ -227,6 +227,15 @@ export const GuestCommandCenter: React.FC<Props> = ({ userName, userEmail }) => 
                                 >
                                     📦 Онлайн-заселение и инструкции
                                 </Link>
+                                {isCurrentlyLiving && (
+                                    <Link
+                                        href={`/checkout/${activeOrUpcomingStay.id}`}
+                                        className={styles.digitalKeyBtn}
+                                        style={{ background: '#0284c7' }}
+                                    >
+                                        🚪 Онлайн-выселение
+                                    </Link>
+                                )}
                                 <Link
                                     href={`/bookings/${activeOrUpcomingStay.id}/access`}
                                     className={styles.digitalKeyBtn}

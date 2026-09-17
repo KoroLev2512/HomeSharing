@@ -860,6 +860,95 @@ export async function sendCheckinInspectionEmail(to: string, params: {
     });
 }
 
+export async function sendGuestCheckoutReportEmail(to: string, params: {
+    contractNumber: string;
+    propertyTitle: string;
+    propertyAddress: string;
+    tenantName: string;
+    submittedAt: string;
+    photosCount: number;
+    keysReturnMethod?: string;
+    keysReturnMethodText?: string;
+    keysReturnNote?: string | null;
+    metersSummary?: string | null;
+    guestComment?: string | null;
+    viewLink: string;
+}): Promise<void> {
+    const formattedDate = new Date(params.submittedAt).toLocaleString('ru-RU', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+    });
+
+    const methodLabels: Record<string, string> = {
+        keybox: 'Кейбокс / Мини-сейф',
+        left_inside: 'Оставлены внутри',
+        concierge: 'Консьерж / Охрана',
+        in_person: 'Лично в руки',
+    };
+    const methodDisplay =
+        params.keysReturnMethodText ||
+        ((params.keysReturnMethod ? methodLabels[params.keysReturnMethod] || params.keysReturnMethod : 'Не указан') +
+            (params.keysReturnNote ? ` (${params.keysReturnNote})` : ''));
+
+    if (!process.env.SMTP_HOST || !process.env.SMTP_USER) {
+        console.log(`\n==================== [DEV GUEST CHECKOUT REPORT EMAIL] ====================`);
+        console.log(`📨 Получатель (Наймодатель): ${to}`);
+        console.log(`📄 Договор: ${params.contractNumber}`);
+        console.log(`🏠 Объект: ${params.propertyTitle} (${params.propertyAddress})`);
+        console.log(`👤 Гость: ${params.tenantName}`);
+        console.log(`📸 Фотографий выезда: ${params.photosCount}`);
+        console.log(`🔑 Способ возврата ключей: ${methodDisplay}`);
+        console.log(`📍 Время отправки отчета: ${formattedDate}`);
+        if (params.metersSummary) console.log(`⚡ Показания счётчиков: ${params.metersSummary}`);
+        if (params.guestComment) console.log(`💬 Комментарий гостя: ${params.guestComment}`);
+        console.log(`🔗 Ссылка: ${params.viewLink}`);
+        console.log(`===========================================================================\n`);
+    }
+
+    await safelySendMail({
+        from: defaultFrom,
+        to,
+        subject: `Гость оформил выселение (${params.propertyTitle}) — HomeSharing`,
+        html: `
+            <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 2.5rem 1.75rem; color: #1e293b; background: #ffffff; border-radius: 1rem; border: 1px solid #e2e8f0;">
+                <div style="margin-bottom: 1.5rem; text-align: center;">
+                    <span style="font-size: 1.5rem; font-weight: 700; color: #0f172a; letter-spacing: -0.025em;">HomeSharing</span>
+                </div>
+                <div style="text-align: center; margin-bottom: 1rem;">
+                    <span style="display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; background: #e0e7ff; color: #4338ca; border-radius: 50%; font-size: 1.5rem;">📦</span>
+                </div>
+                <h1 style="font-size: 1.35rem; font-weight: 600; margin: 0 0 0.75rem; color: #0f172a; text-align: center;">
+                    Отчёт о выселении гостя
+                </h1>
+                <p style="margin: 0 0 1.5rem; color: #64748b; line-height: 1.6; font-size: 0.95rem; text-align: center;">
+                    Наниматель <strong>${params.tenantName}</strong> завершил проживание и отправил отчёт о сдаче объекта по договору <strong>${params.contractNumber}</strong>.
+                </p>
+
+                <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 0.75rem; padding: 1.25rem; margin: 1.5rem 0; font-size: 0.9rem;">
+                    <p style="margin: 0 0 0.5rem;"><strong>Объект:</strong> ${params.propertyTitle} (${params.propertyAddress})</p>
+                    <p style="margin: 0 0 0.5rem;"><strong>Время выселения:</strong> ${formattedDate}</p>
+                    <p style="margin: 0 0 0.5rem;"><strong>Фотофиксация:</strong> ${params.photosCount} фото</p>
+                    <p style="margin: 0 0 0.5rem;"><strong>Ключи:</strong> ${methodDisplay}</p>
+                    ${params.metersSummary ? `<p style="margin: 0 0 0.5rem; color: #475569;"><strong>Счётчики:</strong> ${params.metersSummary}</p>` : ''}
+                    ${params.guestComment ? `<p style="margin: 0; color: #334155;"><strong>Комментарий гостя:</strong> «${params.guestComment}»</p>` : ''}
+                </div>
+
+                <div style="text-align: center; margin: 2rem 0 1.5rem;">
+                    <a href="${params.viewLink}"
+                       style="display: inline-block; padding: 0.85rem 2.25rem; background: #0f172a; color: #ffffff;
+                              text-decoration: none; border-radius: 0.75rem; font-size: 0.95rem; font-weight: 600;">
+                        Проверить отчёт и подтвердить выселение
+                    </a>
+                </div>
+            </div>
+        `,
+    });
+}
+
+
 
 
 

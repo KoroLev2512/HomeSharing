@@ -65,6 +65,10 @@ export type EventType =
     | 'checkin.inspection_completed'
     | 'checkin.photos_uploaded'
     | 'checkin.completed'
+    // Онлайн-выселение (Epic 10)
+    | 'checkout.report_submitted'
+    | 'checkout.confirmed'
+    | 'checkout.completed'
     // Цифровой доступ IoT (§4.3)
     | 'access.granted'
     | 'access.revoked'

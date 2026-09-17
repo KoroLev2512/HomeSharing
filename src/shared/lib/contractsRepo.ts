@@ -14,6 +14,8 @@ import type {
     IInspectionRoom,
     IInspectionDefect,
     IInspectionMeters,
+    ICheckoutReport,
+    KeysReturnMethod,
     ContractStatus,
     LegalMode,
 } from '@/shared/types/contract';
@@ -29,6 +31,7 @@ import {
     sendContractCompletedEmail,
     sendGuestArrivedEmail,
     sendCheckinInspectionEmail,
+    sendGuestCheckoutReportEmail,
 } from '@/shared/lib/mailer';
 
 interface ContractRow {
@@ -66,6 +69,7 @@ interface ContractRow {
     termination_data?: IContractTermination | Record<string, any> | null;
     arrival_data?: ICheckinArrival | Record<string, any> | null;
     inspection_data?: ICheckinInspection | Record<string, any> | null;
+    checkout_data?: ICheckoutReport | Record<string, any> | null;
     created_at: string;
     updated_at: string;
     listings?: {
@@ -153,6 +157,7 @@ function rowToContract(row: ContractRow): IContract {
         terminationData: (row.termination_data as IContractTermination) || undefined,
         arrivalData: (row.arrival_data as ICheckinArrival) || undefined,
         inspectionData: (row.inspection_data as ICheckinInspection) || undefined,
+        checkoutData: (row.checkout_data as ICheckoutReport) || undefined,
         createdAt: row.created_at,
         updatedAt: row.updated_at,
         listing: row.listings || undefined,
@@ -1987,6 +1992,145 @@ export class ContractsRepo {
                     defectsCount: inspectionData.defects?.length || 0,
                     metersSummary,
                     viewLink: `${process.env.NEXTAUTH_URL || 'http://localhost:3000'}/host/contracts/${contract.id}`,
+                });
+            } catch {}
+        }
+
+        return updatedContract;
+    }
+
+    /**
+     * Подача отчета о выселении гостем (Epic 10, Stage 1)
+     */
+    static async submitCheckoutReport(
+        contractId: string,
+        actor: { userId?: string; email?: string; token?: string } = {},
+        input: {
+            roomsPhotos: IInspectionRoom[];
+            metersData?: IInspectionMeters | null;
+            keysReturnMethod: KeysReturnMethod;
+            keysReturnNote?: string | null;
+            guestComment?: string | null;
+        },
+    ): Promise<IContract> {
+        let contract = await this.getById(contractId).catch(() => null);
+        if (!contract && actor.token) {
+            contract = await this.getByInvitationToken(actor.token).catch(() => null);
+        }
+
+        if (!contract) {
+            throw new Error('Договор найма не найден');
+        }
+
+        // 1. Проверка статуса: договор должен быть действующим или полностью подписанным
+        if (contract.status !== 'active' && contract.status !== 'fully_signed') {
+            throw new Error('Оформление выселения возможно только для действующего договора найма');
+        }
+
+        // 2. Проверка прав доступа: наниматель или гость по токену
+        const isTenant =
+            (actor.userId && contract.tenantUserId === actor.userId) ||
+            (actor.email && contract.tenantEmail?.toLowerCase() === actor.email.toLowerCase());
+        const isTokenValid = Boolean(
+            actor.token && (contract.invitationId === actor.token || contract.id === actor.token),
+        );
+
+        if (!isTenant && !isTokenValid) {
+            throw new Error('У вас нет доступа к отправке отчета о выселении по данному договору');
+        }
+
+        // 3. Запрет повторного изменения, если отчет уже подтвержден владельцем
+        if (contract.checkoutData?.status === 'confirmed') {
+            throw new Error('Отчет о выселении уже подтвержден арендодателем');
+        }
+
+        // 4. Валидация способа передачи ключей
+        const validKeyMethods: KeysReturnMethod[] = ['keybox', 'left_inside', 'concierge', 'in_person'];
+        if (!input.keysReturnMethod || !validKeyMethods.includes(input.keysReturnMethod)) {
+            throw new Error('Укажите корректный способ возврата ключей');
+        }
+
+        // 5. Валидация фотографий: хотя бы 1 фото помещений или счетчиков
+        const totalPhotos =
+            (input.roomsPhotos || []).reduce((sum, r) => sum + (r.photoUrls?.length || 0), 0) +
+            (input.metersData?.photoUrls?.length || 0);
+
+        if (totalPhotos === 0) {
+            throw new Error('Для завершения отчета необходимо прикрепить хотя бы одну фотографию состояния жилья');
+        }
+
+        const now = new Date().toISOString();
+        const checkoutData: ICheckoutReport = {
+            submittedAt: now,
+            submittedByUserId: actor.userId || null,
+            submittedByName: contract.tenantData?.fullName || 'Гость',
+            roomsPhotos: input.roomsPhotos || [],
+            metersData: input.metersData || null,
+            keysReturnMethod: input.keysReturnMethod,
+            keysReturnNote: input.keysReturnNote?.trim() || null,
+            guestComment: input.guestComment?.trim() || null,
+            status: 'submitted',
+        };
+
+        try {
+            const supabase = getServiceClient();
+            await supabase
+                .from('contracts')
+                .update({ checkout_data: checkoutData })
+                .eq('id', contract.id);
+        } catch {}
+
+        const updatedContract: IContract = {
+            ...contract,
+            checkoutData,
+            updatedAt: now,
+        };
+
+        if (globalScope.__contractsStore) {
+            globalScope.__contractsStore.set(contract.id, updatedContract);
+        }
+
+        // Фиксация в аудит-логе RentalEventLog
+        try {
+            void RentalEventLog.write({
+                eventType: 'checkout.report_submitted',
+                aggregateType: 'checkout',
+                aggregateId: contract.id,
+                actorUserId: actor.userId || 'guest',
+                payload: {
+                    contractId: contract.id,
+                    contractNumber: contract.contractNumber,
+                    submittedAt: checkoutData.submittedAt,
+                    photosCount: totalPhotos,
+                    roomsCount: checkoutData.roomsPhotos.length,
+                    metersData: checkoutData.metersData,
+                    keysReturnMethod: checkoutData.keysReturnMethod,
+                    keysReturnNote: checkoutData.keysReturnNote,
+                },
+            });
+        } catch {}
+
+        // Отправка email арендодателю
+        if (contract.hostData?.email) {
+            try {
+                const metersParts: string[] = [];
+                if (checkoutData.metersData?.electricity) metersParts.push(`Э/э: ${checkoutData.metersData.electricity}`);
+                if (checkoutData.metersData?.waterCold) metersParts.push(`ХВС: ${checkoutData.metersData.waterCold}`);
+                if (checkoutData.metersData?.waterHot) metersParts.push(`ГВС: ${checkoutData.metersData.waterHot}`);
+                const metersSummary = metersParts.length > 0 ? metersParts.join(', ') : null;
+
+                void sendGuestCheckoutReportEmail(contract.hostData.email, {
+                    contractNumber: contract.contractNumber,
+                    propertyTitle: contract.propertyData?.title || 'Жилое помещение',
+                    propertyAddress: contract.propertyData?.address || '',
+                    tenantName: contract.tenantData?.fullName || 'Наниматель',
+                    submittedAt: checkoutData.submittedAt,
+                    photosCount: totalPhotos,
+                    keysReturnMethod: checkoutData.keysReturnMethod,
+                    keysReturnNote: checkoutData.keysReturnNote,
+                    metersSummary,
+                    guestComment: checkoutData.guestComment,
+                    viewLink: `${process.env.NEXTAUTH_URL || 'http://localhost:3000'}/contracts/${contract.id}`,
                 });
             } catch {}
         }

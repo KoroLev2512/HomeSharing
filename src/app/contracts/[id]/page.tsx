@@ -214,6 +214,38 @@ function GuestContractContent({ id }: { id: string }) {
                     </div>
                 )}
 
+                {(isActive || Boolean(contract.checkoutData)) && (
+                    <div
+                        className={styles.alertSigned}
+                        style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            flexWrap: 'wrap',
+                            gap: '1rem',
+                            background: '#eff6ff',
+                            borderColor: '#bfdbfe',
+                            color: '#1e40af',
+                        }}
+                    >
+                        <div>
+                            <strong>🚪 Онлайн-выселение и сдача жилья:</strong>
+                            <div style={{ fontSize: '0.85rem', marginTop: '0.25rem' }}>
+                                {contract.checkoutData
+                                    ? `Отчет о выселении отправлен (${new Date(contract.checkoutData.submittedAt).toLocaleDateString('ru-RU')})`
+                                    : 'Зафиксируйте состояние жилья, показания счетчиков и сдайте ключи без встречи с владельцем.'}
+                            </div>
+                        </div>
+                        <Link
+                            href={`/checkout/${contract.id}${token ? `?token=${encodeURIComponent(token)}` : ''}`}
+                            className={styles.primaryBtn}
+                            style={{ margin: 0, textDecoration: 'none', background: '#2563eb' }}
+                        >
+                            {contract.checkoutData ? '📋 Посмотреть отчет о выселении' : '🔑 Оформить выселение'}
+                        </Link>
+                    </div>
+                )}
+
                 {isCompleted && (
                     <div className={styles.alertDraft} style={{ background: '#f8fafc', borderColor: '#cbd5e1', color: '#334155' }}>
                         🏁 Договор найма успешно завершён. Все обязательства сторон признаны исполненными в полном объеме.
