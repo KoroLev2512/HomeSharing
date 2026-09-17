@@ -221,6 +221,13 @@ export const GuestCommandCenter: React.FC<Props> = ({ userName, userEmail }) => 
                             {/* Кнопки действий: Цифровой ключ IoT и связь */}
                             <div className={styles.heroActions}>
                                 <Link
+                                    href={`/checkin/${activeOrUpcomingStay.id}`}
+                                    className={styles.digitalKeyBtn}
+                                    style={{ background: '#2563eb' }}
+                                >
+                                    📦 Онлайн-заселение и инструкции
+                                </Link>
+                                <Link
                                     href={`/bookings/${activeOrUpcomingStay.id}/access`}
                                     className={styles.digitalKeyBtn}
                                 >

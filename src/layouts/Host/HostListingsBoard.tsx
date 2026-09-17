@@ -212,6 +212,9 @@ export const HostListingsBoard: React.FC = () => {
                                             <option value="archived">В архиве</option>
                                         </select>
 
+                                        <Link href={`/host/listings/${l.id}/instructions`} className={styles.secondaryBtn} title="Настроить бесконтактное заселение">
+                                            Заселение
+                                        </Link>
                                         <Link href={`/host/listings/${l.id}/edit`} className={styles.secondaryBtn}>
                                             Редактировать
                                         </Link>
