@@ -227,8 +227,11 @@ export class RentalEventLog {
 
         const { data, error, count } = await q;
         if (error) {
-            console.error('[RentalEventLog] list error', error.message);
-            return { items: [], total: 0 };
+            let mem = (globalScope.__rentalEventsStore as RentalEventRow[] || []);
+            if (params?.eventType) mem = mem.filter((r) => r.event_type === params.eventType);
+            if (params?.aggregateType) mem = mem.filter((r) => r.aggregate_type === params.aggregateType);
+            if (params?.actorUserId) mem = mem.filter((r) => r.actor_user_id === params.actorUserId);
+            return { items: mem.slice(offset, offset + limit), total: mem.length };
         }
         return { items: (data ?? []) as RentalEventRow[], total: count ?? 0 };
     }

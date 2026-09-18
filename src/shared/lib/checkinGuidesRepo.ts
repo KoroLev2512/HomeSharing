@@ -12,6 +12,8 @@ import type {
 import { ACCESS_TYPE_LABELS } from '@/shared/types/checkin';
 import crypto from 'crypto';
 
+import type { IAccessEvaluationResult } from '@/shared/types/access';
+
 export interface ICheckinHubData {
     contractSigned: boolean;
     contract?: IContract | null;
@@ -21,6 +23,7 @@ export interface ICheckinHubData {
     checkInDateTime?: string;
     serverTime?: string;
     smartLockCode?: string | null;
+    accessEvaluation?: IAccessEvaluationResult | null;
 }
 
 interface CheckinGuideRow {
@@ -331,33 +334,37 @@ export class CheckinGuidesRepo {
         const checkInDateTimeStr = `${contract.startDate}T${checkInTime}:00`;
         const checkInDate = new Date(checkInDateTimeStr);
         const nowMs = Date.now();
-        const isCheckinTimeReached = !isNaN(checkInDate.getTime()) ? nowMs >= checkInDate.getTime() : false;
 
-        // Памятка для гостя (сокрытие секретов, если время заезда не наступило)
+        // Интеграция с AccessControlService (Epic 8, §4.3 диплома)
+        let accessEvaluation: IAccessEvaluationResult | null = null;
+        try {
+            const { AccessControlService } = await import('@/shared/lib/accessControlService');
+            accessEvaluation = await AccessControlService.evaluateAccess({
+                contractId: contract.id,
+                actor,
+            });
+        } catch (err) {
+            console.warn('[CheckinGuidesRepo] Failed to evaluate access via AccessControlService:', err);
+        }
+
+        // Расчет времени заезда и статуса открытия секретных данных
+        const isCheckinTimeReached = accessEvaluation
+            ? accessEvaluation.requirements.checkinTimeReached
+            : (!isNaN(checkInDate.getTime()) ? nowMs >= checkInDate.getTime() : false);
+
+        const allowSecretCodes = accessEvaluation
+            ? accessEvaluation.isAccessGranted
+            : isCheckinTimeReached;
+
+        // Памятка для гостя (сокрытие секретов, если доступ не подтвержден)
         const guide = await this.getPublicGuideForGuest(contract.listingId, {
-            allowSecretCodes: isCheckinTimeReached,
+            allowSecretCodes,
         });
 
-        // Поиск активного кода умного замка из access_policy, если применимо
-        let smartLockCode: string | null = null;
-        if (isCheckinTimeReached && guide?.accessType === 'smart_lock') {
-            try {
-                const supabase = getServiceClient();
-                const { data: policy } = await supabase
-                    .from('access_policy')
-                    .select('access_code')
-                    .eq('listing_id', contract.listingId)
-                    .eq('status', 'active')
-                    .limit(1)
-                    .maybeSingle();
-
-                if (policy?.access_code) {
-                    smartLockCode = policy.access_code;
-                }
-            } catch {
-                // fallback
-            }
-        }
+        // Код доступа умного замка
+        const smartLockCode = accessEvaluation?.accessCodes?.pinCode ||
+            accessEvaluation?.accessCodes?.qrPayload ||
+            null;
 
         // Логирование просмотра инструкций в RentalEventLog
         void RentalEventLog.write({
@@ -369,6 +376,7 @@ export class CheckinGuidesRepo {
                 isCheckinTimeReached,
                 checkInDateTime: checkInDateTimeStr,
                 accessType: guide?.accessType,
+                isAccessGranted: allowSecretCodes,
             },
         });
 
@@ -380,6 +388,7 @@ export class CheckinGuidesRepo {
             checkInDateTime: checkInDateTimeStr,
             serverTime: new Date().toISOString(),
             smartLockCode,
+            accessEvaluation,
         };
     }
 }

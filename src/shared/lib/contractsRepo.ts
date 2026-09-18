@@ -2255,6 +2255,14 @@ export class ContractsRepo {
             globalScope.__contractsStore.set(contract.id, updatedContract);
         }
 
+        // Истечение цифровых ключей доступа при подтвержденном выселении (Epic 8)
+        try {
+            const { AccessControlService } = await import('@/shared/lib/accessControlService');
+            await AccessControlService.expireAccessForContract(contract.id, 'checkout_confirmed');
+        } catch (err) {
+            console.warn('[ContractsRepo.confirmCheckout] Failed to expire access policy:', err);
+        }
+
         // Логирование событий в аудит-логе
         try {
             void RentalEventLog.write({

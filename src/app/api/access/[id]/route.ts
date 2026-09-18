@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { loadSession } from '@/shared/lib/sessionGuards';
 import { getServiceClient } from '@/shared/utils/supabase/service';
-import { RentalEventLog } from '@/shared/lib/rentalEventLog';
+import { AccessControlService } from '@/shared/lib/accessControlService';
 
 /** PATCH /api/access/[id] — отозвать доступ */
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -26,22 +26,10 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
-    const { error } = await supabase
-        .from('access_policy')
-        .update({ status: 'revoked', revoked_at: new Date().toISOString(), revoke_reason: reason ?? 'manual_revoke' })
-        .eq('id', id);
-
-    if (error) return NextResponse.json({ error: 'Не удалось отозвать доступ' }, { status: 500 });
-
-    void RentalEventLog.write({
-        eventType: 'access.revoked',
-        aggregateType: 'access',
-        aggregateId: id,
+    await AccessControlService.revokeAccess({
+        policyId: id,
         actorUserId: session.userId,
-        subjectUserId: policy.guest_user_id,
-        deviceId: policy.device_id ?? undefined,
-        accessScope: 'guest',
-        payload: { reason: reason ?? 'manual_revoke', revokedBy: session.userId },
+        reason: reason ?? 'manual_revoke',
     });
 
     return NextResponse.json({ ok: true });

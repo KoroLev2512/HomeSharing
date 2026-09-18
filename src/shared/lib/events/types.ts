@@ -74,6 +74,10 @@ export type EventType =
     | 'access.revoked'
     | 'access.used'
     | 'access.failed'
+    | 'access.evaluated'
+    | 'access.early_granted'
+    | 'access.expired'
+    | 'access.revealed'
     // Системные
     | 'notification.created';
 

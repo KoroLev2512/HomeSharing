@@ -21,15 +21,17 @@ CREATE TABLE IF NOT EXISTS access_policy (
     listing_id     TEXT        NOT NULL REFERENCES listings(id),
     device_id      TEXT        REFERENCES iot_device(id),
     guest_user_id  TEXT        NOT NULL,
-    access_code    TEXT        NOT NULL,           -- одноразовый/временный код (mock QR)
-    valid_from     TIMESTAMPTZ NOT NULL,
-    valid_until    TIMESTAMPTZ NOT NULL,
-    scope          TEXT        NOT NULL DEFAULT 'guest', -- guest | host | service
-    status         TEXT        NOT NULL DEFAULT 'active', -- active | revoked | expired
-    granted_by     TEXT        NOT NULL,           -- userId того, кто выдал
-    revoked_at     TIMESTAMPTZ,
-    revoke_reason  TEXT,
-    created_at     TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    access_code          TEXT        NOT NULL,           -- одноразовый/временный код (mock QR)
+    pin_code             TEXT,                           -- цифровой PIN-код замка/кейбокса
+    early_access_granted BOOLEAN     NOT NULL DEFAULT FALSE, -- разрешение на досрочный заезд
+    valid_from           TIMESTAMPTZ NOT NULL,
+    valid_until          TIMESTAMPTZ NOT NULL,
+    scope                TEXT        NOT NULL DEFAULT 'guest', -- guest | host | service
+    status               TEXT        NOT NULL DEFAULT 'active', -- active | revoked | expired
+    granted_by           TEXT        NOT NULL,           -- userId того, кто выдал
+    revoked_at           TIMESTAMPTZ,
+    revoke_reason        TEXT,
+    created_at           TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 -- Access Event (события доступа — IoT телеметрия)

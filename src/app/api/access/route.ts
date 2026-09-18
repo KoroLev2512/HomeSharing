@@ -11,20 +11,14 @@ import { getServiceClient } from '@/shared/utils/supabase/service';
 import { RentalEventLog } from '@/shared/lib/rentalEventLog';
 import crypto from 'crypto';
 
+import { AccessControlService } from '@/shared/lib/accessControlService';
+
 export async function GET() {
     const session = await loadSession();
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-    const supabase = getServiceClient();
-    const { data, error } = await supabase
-        .from('access_policy')
-        .select('*, iot_device(name, device_type, vendor)')
-        .eq('guest_user_id', session.userId)
-        .eq('status', 'active')
-        .order('created_at', { ascending: false });
-
-    if (error) return NextResponse.json({ error: 'Failed to load access policies' }, { status: 500 });
-    return NextResponse.json({ policies: data ?? [] });
+    const policies = await AccessControlService.getPoliciesForUser(session.userId);
+    return NextResponse.json({ policies });
 }
 
 export async function POST(req: Request) {
