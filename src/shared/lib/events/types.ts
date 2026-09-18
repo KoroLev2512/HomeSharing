@@ -78,6 +78,9 @@ export type EventType =
     | 'access.early_granted'
     | 'access.expired'
     | 'access.revealed'
+    // Управление проживанием (Epic 9)
+    | 'stay.viewed'
+    | 'stay.guide_accessed'
     // Системные
     | 'notification.created';
 
