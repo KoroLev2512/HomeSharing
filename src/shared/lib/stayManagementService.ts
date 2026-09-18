@@ -107,6 +107,14 @@ export class StayManagementService {
         if (!contract && actor.token) {
             contract = await ContractsRepo.getByInvitationToken(actor.token).catch(() => null);
         }
+        if (!contract && actor.userId) {
+            const tenantContracts = await ContractsRepo.listByTenant(actor.userId, actor.email || undefined).catch(() => []);
+            contract = tenantContracts.find((c) => c.id === contractId || c.invitationId === contractId || c.listingId === contractId) || null;
+            if (!contract) {
+                const hostContracts = await ContractsRepo.listByHost(actor.userId).catch(() => []);
+                contract = hostContracts.find((c) => c.id === contractId || c.invitationId === contractId || c.listingId === contractId) || null;
+            }
+        }
 
         if (!contract) {
             throw new Error('Проживание или договор найма не найден');

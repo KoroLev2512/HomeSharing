@@ -1,0 +1,691 @@
+.container {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 1.5rem 1rem 4rem;
+}
+
+.navBar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.backLink {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: #475569;
+    text-decoration: none;
+    transition: color 0.15s ease;
+
+    &:hover {
+        color: #1e293b;
+    }
+}
+
+.navActions {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.refreshBtn {
+    padding: 0.45rem 0.85rem;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 0.45rem;
+    font-size: 0.825rem;
+    font-weight: 500;
+    color: #334155;
+    cursor: pointer;
+    transition: all 0.15s ease;
+
+    &:hover {
+        background: #f8fafc;
+        border-color: #94a3b8;
+    }
+}
+
+/* Hero карточка проживания */
+.heroCard {
+    position: relative;
+    border-radius: 1rem;
+    overflow: hidden;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+}
+
+.heroMediaBanner {
+    position: relative;
+    width: 100%;
+    height: 14rem;
+    background: #0f172a;
+
+    @media (min-width: 768px) {
+        height: 17rem;
+    }
+}
+
+.heroOverlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(15, 23, 42, 0.2) 0%, rgba(15, 23, 42, 0.85) 100%);
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 1.5rem;
+    color: #ffffff;
+}
+
+.heroBadgesRow {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.stageBadge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.25rem 0.75rem;
+    border-radius: 9999px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    background: rgba(255, 255, 255, 0.95);
+    color: #0f172a;
+    backdrop-filter: blur(4px);
+}
+
+.contractPill {
+    font-size: 0.75rem;
+    font-weight: 500;
+    padding: 0.25rem 0.6rem;
+    background: rgba(0, 0, 0, 0.4);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    border-radius: 9999px;
+    color: #e2e8f0;
+}
+
+.heroTitle {
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin: 0 0 0.25rem;
+    color: #ffffff;
+    letter-spacing: -0.01em;
+
+    @media (min-width: 768px) {
+        font-size: 1.85rem;
+    }
+}
+
+.heroAddress {
+    font-size: 0.9rem;
+    color: #cbd5e1;
+    margin: 0;
+}
+
+/* Блок прогресса проживания */
+.progressBody {
+    padding: 1.25rem 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    background: #ffffff;
+}
+
+.progressInfoRow {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.progressMainText {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.progressDaysSub {
+    font-size: 0.85rem;
+    color: #64748b;
+}
+
+.progressBarTrack {
+    width: 100%;
+    height: 0.65rem;
+    background: #e2e8f0;
+    border-radius: 9999px;
+    overflow: hidden;
+}
+
+.progressBarFill {
+    height: 100%;
+    background: linear-gradient(90deg, #3b82f6 0%, #2563eb 100%);
+    border-radius: 9999px;
+    transition: width 0.4s ease;
+}
+
+.datesRow {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 0.75rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid #f1f5f9;
+}
+
+.dateBlock {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+}
+
+.dateLabel {
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    color: #94a3b8;
+}
+
+.dateValue {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: #1e293b;
+}
+
+.dateTime {
+    font-size: 0.8rem;
+    color: #64748b;
+}
+
+/* Панель быстрых действий гостя */
+.quickActionsRow {
+    display: flex;
+    gap: 0.75rem;
+    padding: 1rem 1.5rem;
+    background: #f8fafc;
+    border-top: 1px solid #e2e8f0;
+    flex-wrap: wrap;
+}
+
+.actionBtnAccess {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.65rem 1.25rem;
+    background: #2563eb;
+    color: #ffffff;
+    border-radius: 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: all 0.15s ease;
+    box-shadow: 0 1px 3px rgba(37, 99, 235, 0.3);
+
+    &:hover {
+        background: #1d4ed8;
+        transform: translateY(-1px);
+    }
+}
+
+.actionBtnCheckin {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.65rem 1.15rem;
+    background: #059669;
+    color: #ffffff;
+    border-radius: 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: all 0.15s ease;
+
+    &:hover {
+        background: #047857;
+    }
+}
+
+.actionBtnCheckout {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.65rem 1.15rem;
+    background: #0284c7;
+    color: #ffffff;
+    border-radius: 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: all 0.15s ease;
+
+    &:hover {
+        background: #0369a1;
+    }
+}
+
+.actionBtnGhost {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.65rem 1.15rem;
+    background: #ffffff;
+    color: #334155;
+    border: 1px solid #cbd5e1;
+    border-radius: 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    text-decoration: none;
+    transition: all 0.15s ease;
+
+    &:hover {
+        background: #f1f5f9;
+        border-color: #94a3b8;
+    }
+}
+
+/* Двухколоночная сетка контента */
+.contentGrid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+
+    @media (min-width: 900px) {
+        grid-template-columns: 1.5fr 1fr;
+    }
+}
+
+.mainCol {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+.sideCol {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+/* Карточка Wi-Fi */
+.wifiCard {
+    background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%);
+    border-radius: 0.85rem;
+    padding: 1.5rem;
+    color: #ffffff;
+    box-shadow: 0 4px 15px rgba(30, 58, 138, 0.25);
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.wifiHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.wifiHeaderLeft {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+}
+
+.wifiTitle {
+    font-size: 1.15rem;
+    font-weight: 700;
+    margin: 0;
+}
+
+.wifiBadge {
+    font-size: 0.75rem;
+    padding: 0.2rem 0.55rem;
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 9999px;
+    font-weight: 600;
+}
+
+.wifiCredentials {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+    background: rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    padding: 1rem;
+    border-radius: 0.65rem;
+
+    @media (min-width: 600px) {
+        grid-template-columns: 1fr 1.2fr;
+    }
+}
+
+.wifiField {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+}
+
+.wifiFieldLabel {
+    font-size: 0.75rem;
+    color: #bfdbfe;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.wifiFieldValue {
+    font-family: monospace;
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #ffffff;
+    word-break: break-all;
+}
+
+.copyBtn {
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.5rem 1rem;
+    background: #ffffff;
+    color: #1e3a8a;
+    border: none;
+    border-radius: 0.45rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+
+    &:hover {
+        background: #eff6ff;
+        transform: translateY(-1px);
+    }
+}
+
+.copiedToast {
+    font-size: 0.8rem;
+    color: #86efac;
+    font-weight: 600;
+}
+
+/* Цифровой доступ Snapshot */
+.accessSnapshotCard {
+    background: #ffffff;
+    border-radius: 0.85rem;
+    border: 1px solid #e2e8f0;
+    padding: 1.35rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.accessHeader {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.accessTitle {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0;
+}
+
+.accessCodesGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 0.75rem;
+}
+
+.accessCodeBox {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0.75rem;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.5rem;
+}
+
+.codeBoxLabel {
+    font-size: 0.75rem;
+    color: #64748b;
+}
+
+.codeBoxVal {
+    font-family: monospace;
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #0f172a;
+    letter-spacing: 0.05em;
+}
+
+/* Памятка по быту и технике */
+.guideSection {
+    background: #ffffff;
+    border-radius: 0.85rem;
+    border: 1px solid #e2e8f0;
+    padding: 1.35rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.15rem;
+}
+
+.sectionHeading {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.guideItem {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    padding: 1rem;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.65rem;
+}
+
+.guideItemTitle {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: #1e293b;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.guideItemContent {
+    font-size: 0.875rem;
+    color: #475569;
+    line-height: 1.5;
+    white-space: pre-line;
+}
+
+/* Контакты хоста и экстренные службы */
+.contactsCard {
+    background: #ffffff;
+    border-radius: 0.85rem;
+    border: 1px solid #e2e8f0;
+    padding: 1.35rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.hostBox {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.85rem;
+    background: #f8fafc;
+    border-radius: 0.65rem;
+    border: 1px solid #e2e8f0;
+}
+
+.hostAvatar {
+    width: 3rem;
+    height: 3rem;
+    border-radius: 50%;
+    background: #2563eb;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+    font-weight: 700;
+}
+
+.hostInfo {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+}
+
+.hostName {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: #0f172a;
+}
+
+.hostRole {
+    font-size: 0.75rem;
+    color: #64748b;
+}
+
+.hostLinksRow {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.contactLink {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.45rem 0.85rem;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 0.45rem;
+    font-size: 0.825rem;
+    font-weight: 500;
+    color: #1e293b;
+    text-decoration: none;
+    transition: all 0.15s ease;
+
+    &:hover {
+        background: #f1f5f9;
+        border-color: #94a3b8;
+    }
+}
+
+.emergencyList {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.emergencyItem {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.65rem 0.85rem;
+    background: #fef2f2;
+    border: 1px solid #fee2e2;
+    border-radius: 0.5rem;
+}
+
+.emergencyName {
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: #991b1b;
+}
+
+.emergencyPhone {
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: #b91c1c;
+    text-decoration: none;
+
+    &:hover {
+        text-decoration: underline;
+    }
+}
+
+/* Договор и финансы */
+.contractSummaryCard {
+    background: #ffffff;
+    border-radius: 0.85rem;
+    border: 1px solid #e2e8f0;
+    padding: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.summaryRow {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.875rem;
+    color: #64748b;
+}
+
+.summaryVal {
+    font-weight: 600;
+    color: #0f172a;
+}
+
+/* Состояния */
+.loadingBox {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    padding: 5rem 1rem;
+    color: #64748b;
+}
+
+.spinner {
+    width: 2.25rem;
+    height: 2.25rem;
+    border: 3px solid #e2e8f0;
+    border-top-color: #2563eb;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.errorState {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 4rem 1.5rem;
+    background: #ffffff;
+    border-radius: 1rem;
+    border: 1px dashed #cbd5e1;
+    gap: 0.75rem;
+}

@@ -14,6 +14,7 @@ interface IProps {
 
 const TABS = [
     { href: '/host/listings', label: 'Мои помещения' },
+    { href: '/host/stays', label: 'Мониторинг проживаний' },
     { href: '/host/bookings', label: 'Заявки на бронирование' },
     { href: '/host/invitations', label: 'Приглашения' },
     { href: '/host/contracts', label: 'Договоры найма' },

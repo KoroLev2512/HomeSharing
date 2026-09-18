@@ -89,6 +89,9 @@ export const HostCommandCenter: React.FC<Props> = ({ userName }) => {
                 <Link href="/host/listings/new" className={`${styles.quickActionBtn} ${styles.quickActionBtnPrimary}`}>
                     + Добавить помещение
                 </Link>
+                <Link href="/host/stays" className={styles.quickActionBtn}>
+                    🏠 Мониторинг проживаний ({activeStays.length})
+                </Link>
                 <Link href="/host/invitations" className={styles.quickActionBtn}>
                     ✉️ Пригласить жильца
                 </Link>
@@ -108,13 +111,13 @@ export const HostCommandCenter: React.FC<Props> = ({ userName }) => {
                     <span className={styles.kpiSub}>{activeListings} свободно · {occupiedListings} занято</span>
                 </div>
 
-                <div className={styles.kpiCard}>
+                <Link href="/host/stays" className={styles.kpiCard} style={{ textDecoration: 'none' }}>
                     <span className={styles.kpiLabel}>Активные проживания</span>
                     <span className={styles.kpiValue} style={{ color: '#16a34a' }}>
                         {activeStays.length}
                     </span>
-                    <span className={styles.kpiSub}>Жильцы заселены по договору</span>
-                </div>
+                    <span className={styles.kpiSub}>Мониторинг заездов и ключей →</span>
+                </Link>
 
                 <div className={styles.kpiCard}>
                     <span className={styles.kpiLabel}>Приглашения жильцов</span>
@@ -183,7 +186,14 @@ export const HostCommandCenter: React.FC<Props> = ({ userName }) => {
             <section className={styles.section}>
                 <div className={styles.sectionHeader}>
                     <h2>Активные заселения и договоры</h2>
-                    <Link href="/host/bookings" className={styles.viewAllLink}>Журнал бронирований</Link>
+                    <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
+                        <Link href="/host/stays" className={styles.viewAllLink} style={{ fontWeight: 600 }}>
+                            🏠 Мониторинг проживаний →
+                        </Link>
+                        <Link href="/host/bookings" className={styles.viewAllLink}>
+                            Журнал бронирований
+                        </Link>
+                    </div>
                 </div>
 
                 {activeStays.length === 0 ? (
@@ -232,9 +242,14 @@ export const HostCommandCenter: React.FC<Props> = ({ userName }) => {
                                         <div style={{ fontSize: '0.85rem', color: '#64748b' }}>
                                             Аренда: <strong>{formatPrice(s.totalPrice, null)}</strong>
                                         </div>
-                                        <Link href={`/messages`} className={styles.quickActionBtn} style={{ fontSize: '0.8rem', padding: '0.35rem 0.75rem' }}>
-                                            💬 Написать жильцу
-                                        </Link>
+                                        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                                            <Link href="/host/stays" className={styles.quickActionBtn} style={{ fontSize: '0.8rem', padding: '0.35rem 0.75rem', background: '#eff6ff', color: '#2563eb' }}>
+                                                🏠 Мониторинг
+                                            </Link>
+                                            <Link href="/messages" className={styles.quickActionBtn} style={{ fontSize: '0.8rem', padding: '0.35rem 0.75rem' }}>
+                                                💬 Написать
+                                            </Link>
+                                        </div>
                                     </div>
                                 </article>
                             );
