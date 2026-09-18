@@ -245,6 +245,23 @@ export default function GuestCheckinHubPage(props: {
                         <span className={styles.dateSub}>до {contract?.checkOutTime || '12:00'}</span>
                     </div>
                 </div>
+
+                <div style={{ marginTop: '0.75rem', display: 'flex', justifyContent: 'flex-end' }}>
+                    <Link
+                        href={`/bookings/${contract?.id}/access${token ? `?token=${token}` : ''}`}
+                        style={{
+                            fontSize: '0.8125rem',
+                            fontWeight: 600,
+                            color: '#2563eb',
+                            textDecoration: 'none',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '0.25rem',
+                        }}
+                    >
+                        🔐 Открыть ключи доступа и QR-код →
+                    </Link>
+                </div>
             </div>
 
             {/* 2. Interactive Countdown / Security Card */}

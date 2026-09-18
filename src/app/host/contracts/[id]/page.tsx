@@ -9,6 +9,7 @@ import { ContractSignModal } from '@/widgets/Contract/ContractSignModal';
 import { ContractCancelModal } from '@/widgets/Contract/ContractCancelModal';
 import { ContractCompleteModal } from '@/widgets/Contract/ContractCompleteModal';
 import { HostCheckoutModal } from '@/widgets/Contract/HostCheckoutModal';
+import { HostAccessControlWidget } from '@/widgets/Contract/HostAccessControlWidget';
 import styles from './styles.module.scss';
 
 export default function HostContractDetailPage(props: {
@@ -529,6 +530,14 @@ export default function HostContractDetailPage(props: {
                     <div className={styles.alertError}>
                         {error}
                     </div>
+                )}
+
+                {/* Управление цифровым доступом и ключами (Epic 8, §4.3 диплома) */}
+                {(contract.status === 'fully_signed' || contract.status === 'active' || contract.status === 'completed') && (
+                    <HostAccessControlWidget
+                        contract={contract}
+                        onUpdate={loadData}
+                    />
                 )}
             </div>
 
