@@ -60,26 +60,22 @@ export const HostShell: React.FC<IProps> = ({ children }) => {
     return (
         <div className={styles.root}>
             <header className={styles.header}>
-                <div className={styles.heroLeft}>
-                    <h1 className={styles.title}>Кабинет арендодателя</h1>
-                </div>
-                <div className={styles.heroActions}>
-                    <nav className={styles.tabs}>
-                        {TABS.map((t) => {
-                            const isActive = pathname?.startsWith(t.href);
-                            return (
-                                <Link
-                                    key={t.href}
-                                    href={t.href}
-                                    className={classNames(styles.tab, { [styles.tabActive]: isActive })}
-                                >
-                                    {t.label}
-                                </Link>
-                            );
-                        })}
-                    </nav>
-                </div>
+                <h1 className={styles.title}>Кабинет арендодателя</h1>
             </header>
+            <nav className={styles.tabs} aria-label="Разделы кабинета арендодателя">
+                {TABS.map((t) => {
+                    const isActive = pathname?.startsWith(t.href);
+                    return (
+                        <Link
+                            key={t.href}
+                            href={t.href}
+                            className={classNames(styles.tab, { [styles.tabActive]: isActive })}
+                        >
+                            {t.label}
+                        </Link>
+                    );
+                })}
+            </nav>
             <main className={styles.body}>{children}</main>
         </div>
     );

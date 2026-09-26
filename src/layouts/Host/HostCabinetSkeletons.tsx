@@ -10,16 +10,12 @@ export type HostCabinetSkeletonVariant = "listings" | "bookings";
 export const HostShellSessionSkeleton: React.FC<{ variant: HostCabinetSkeletonVariant }> = ({ variant }) => (
     <div className={shellStyles.root}>
         <header className={shellStyles.header}>
-            <div className={shellStyles.heroLeft}>
-                <div className={classNames(styles.shellTitle, styles.shimmer)} aria-hidden />
-            </div>
-            <div className={shellStyles.heroActions}>
-                <div className={styles.shellTabs}>
-                    <div className={classNames(styles.shellTab, styles.shellTabNarrow, styles.shimmer)} aria-hidden />
-                    <div className={classNames(styles.shellTab, styles.shimmer)} aria-hidden />
-                </div>
-            </div>
+            <div className={classNames(styles.shellTitle, styles.shimmer)} aria-hidden />
         </header>
+        <div className={styles.shellTabs}>
+            <div className={classNames(styles.shellTab, styles.shellTabNarrow, styles.shimmer)} aria-hidden />
+            <div className={classNames(styles.shellTab, styles.shimmer)} aria-hidden />
+        </div>
         <main className={shellStyles.body}>
             {variant === "bookings" ? <HostBookingsSkeletonList count={3} /> : <HostListingsSkeletonList count={3} />}
         </main>
