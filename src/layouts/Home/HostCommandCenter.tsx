@@ -87,19 +87,23 @@ export const HostCommandCenter: React.FC<Props> = ({ userName }) => {
             {/* Панель быстрых действий */}
             <div className={styles.quickActionsBar}>
                 <Link href="/host/listings/new" className={`${styles.quickActionBtn} ${styles.quickActionBtnPrimary}`}>
-                    + Добавить помещение
+                    Добавить помещение
                 </Link>
                 <Link href="/host/stays" className={styles.quickActionBtn}>
-                    🏠 Мониторинг проживаний ({activeStays.length})
+                    <span>Мониторинг проживаний</span>
+                    <span className={styles.actionBadge}>{activeStays.length}</span>
                 </Link>
                 <Link href="/host/invitations" className={styles.quickActionBtn}>
-                    ✉️ Пригласить жильца
+                    <span>Пригласить жильца</span>
+                    {pendingInvitations > 0 && <span className={styles.actionBadge}>{pendingInvitations}</span>}
                 </Link>
                 <Link href="/host/bookings" className={styles.quickActionBtn}>
-                    📋 Заявки ({pendingBookings})
+                    <span>Заявки</span>
+                    <span className={styles.actionBadge}>{pendingBookings}</span>
                 </Link>
                 <Link href="/host/listings" className={styles.quickActionBtn}>
-                    🏢 Мои помещения ({listings.length})
+                    <span>Мои помещения</span>
+                    <span className={styles.actionBadge}>{listings.length}</span>
                 </Link>
             </div>
 
