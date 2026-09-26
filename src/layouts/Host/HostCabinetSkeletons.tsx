@@ -11,6 +11,7 @@ export const HostShellSessionSkeleton: React.FC<{ variant: HostCabinetSkeletonVa
     <div className={shellStyles.root}>
         <header className={shellStyles.header}>
             <div className={classNames(styles.shellTitle, styles.shimmer)} aria-hidden />
+            <div className={classNames(styles.shellBtn, styles.shimmer)} aria-hidden />
         </header>
         <div className={styles.shellTabs}>
             <div className={classNames(styles.shellTab, styles.shellTabNarrow, styles.shimmer)} aria-hidden />

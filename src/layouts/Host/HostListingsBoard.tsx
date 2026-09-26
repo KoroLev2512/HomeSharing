@@ -118,9 +118,6 @@ export const HostListingsBoard: React.FC = () => {
                             : `Всего в списке: ${listings.length}`}
                     </p>
                 )}
-                <Link href="/host/listings/new" className={styles.primaryBtn}>
-                    + Добавить помещение
-                </Link>
             </div>
 
             <div className={styles.statusTabs}>

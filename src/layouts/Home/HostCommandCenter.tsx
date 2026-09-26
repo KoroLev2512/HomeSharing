@@ -274,7 +274,7 @@ export const HostCommandCenter: React.FC<Props> = ({ userName }) => {
                         <h3>Разместите ваш первый объект недвижимости</h3>
                         <p>Создайте карточку помещения, чтобы сдавать его в аренду и управлять заездами.</p>
                         <Link href="/host/listings/new" className={`${styles.quickActionBtn} ${styles.quickActionBtnPrimary}`}>
-                            + Добавить помещение
+                            Добавить помещение
                         </Link>
                     </div>
                 ) : (

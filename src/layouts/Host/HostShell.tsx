@@ -61,6 +61,9 @@ export const HostShell: React.FC<IProps> = ({ children }) => {
         <div className={styles.root}>
             <header className={styles.header}>
                 <h1 className={styles.title}>Кабинет арендодателя</h1>
+                <Link href="/host/listings/new" className={styles.createListingBtn}>
+                    Добавить помещение
+                </Link>
             </header>
             <nav className={styles.tabs} aria-label="Разделы кабинета арендодателя">
                 {TABS.map((t) => {
