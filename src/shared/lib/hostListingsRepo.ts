@@ -205,6 +205,8 @@ export const validateDraft = (raw: Partial<IListingDraft> | undefined): { ok: tr
             ownerAvatar: typeof raw.ownerAvatar === 'string' && raw.ownerAvatar.trim() ? raw.ownerAvatar : null,
             ownerPhoneMasked:
                 typeof raw.ownerPhoneMasked === 'string' && raw.ownerPhoneMasked.trim() ? raw.ownerPhoneMasked : null,
+            cadastralNumber:
+                typeof raw.cadastralNumber === 'string' && raw.cadastralNumber.trim() ? raw.cadastralNumber.trim() : null,
         },
     };
 };
@@ -233,7 +235,8 @@ const draftToInsertRow = (draft: IListingDraft, userId: string, id?: string) => 
     address: draft.address,
     description: draft.description,
     amenities: draft.amenities ?? [],
-    images: draft.images && draft.images.length > 0 ? draft.images : ['/rooms/room.png'],
+    // Заглушку подставляет UI при отображении; в БД храним только реальные фото
+    images: (draft.images ?? []).filter((url) => url !== '/rooms/room.png'),
     owner_name: draft.ownerName,
     owner_avatar: draft.ownerAvatar ?? null,
     owner_type: draft.ownerType,

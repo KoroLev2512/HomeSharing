@@ -443,9 +443,10 @@ export const HostListingFormPage: React.FC<IProps> = ({ mode, listingId }) => {
                                     className={styles.photoAddInput}
                                     disabled={isUploadingPhotos}
                                     onChange={(e) => {
-                                        const { files } = e.target;
+                                        // Копируем до сброса: value = '' очищает тот же FileList
+                                        const files = Array.from(e.target.files ?? []);
                                         e.target.value = '';
-                                        if (files?.length) void uploadPickedPhotos(files, form.images);
+                                        if (files.length) void uploadPickedPhotos(files, form.images);
                                     }}
                                 />
                                 {isUploadingPhotos ? (

@@ -352,10 +352,10 @@ export class InvitationsRepo {
             const now = new Date().toISOString();
             await supabase
                 .from('invitations')
-                .update({ status: 'opened', updated_at: now })
+                // updated_at не трогаем: он отражает только правки владельца (баннер «условия обновлены»)
+                .update({ status: 'opened' })
                 .eq('id', data.id);
             data.status = 'opened';
-            data.updated_at = now;
 
             void RentalEventLog.write({
                 eventType: 'invitation.opened',
@@ -621,7 +621,6 @@ export class InvitationsRepo {
         const now = new Date().toISOString();
         const updatePayload: Record<string, any> = {
             status: 'accepted',
-            updated_at: now,
         };
         if (tenantUserId) {
             updatePayload.tenant_user_id = tenantUserId;
@@ -676,7 +675,6 @@ export class InvitationsRepo {
             .from('invitations')
             .update({
                 status: 'declined',
-                updated_at: now,
             })
             .eq('token', token)
             .select('*, listings:listing_id(id, title, address, city, price, images), host:host_user_id(id, name, email)')

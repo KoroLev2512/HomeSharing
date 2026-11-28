@@ -176,6 +176,42 @@ export default function LoginPage() {
         }
     }
 
+    const signInWithOtp = async (code: string) => {
+        const result = await signIn('credentials', {
+            email: state.email.trim(),
+            otp: code.trim(),
+            redirect: false,
+        })
+
+        const sp = new URLSearchParams(window.location.search)
+        const rawCallbackUrl = sp.get('callbackUrl')
+        const redirectUrl = (rawCallbackUrl && rawCallbackUrl.startsWith('/') && !rawCallbackUrl.startsWith('//'))
+            ? rawCallbackUrl
+            : '/'
+
+        if (result?.error) {
+            dispatch({ type: 'setError', value: 'Неверный или просроченный код' })
+        } else if (result?.ok) {
+            push(redirectUrl)
+        }
+    }
+
+    const handleOtpComplete = async (code: string) => {
+        if (state.isSubmitting) return
+        dispatch({ type: 'setSubmitting', value: true })
+        dispatch({ type: 'clearError' })
+        try {
+            await signInWithOtp(code)
+        } catch (err) {
+            dispatch({
+                type: 'setError',
+                value: 'Ошибка при входе: ' + (err instanceof Error ? err.message : ''),
+            })
+        } finally {
+            dispatch({ type: 'setSubmitting', value: false })
+        }
+    }
+
     const handleLogin = async (e: React.FormEvent) => {
         e.preventDefault()
         dispatch({ type: 'setSubmitting', value: true })
@@ -194,23 +230,7 @@ export default function LoginPage() {
                     return
                 }
 
-                const result = await signIn('credentials', {
-                    email: state.email.trim(),
-                    otp: state.otp.trim(),
-                    redirect: false,
-                })
-
-                const sp = new URLSearchParams(window.location.search)
-                const rawCallbackUrl = sp.get('callbackUrl')
-                const redirectUrl = (rawCallbackUrl && rawCallbackUrl.startsWith('/') && !rawCallbackUrl.startsWith('//'))
-                    ? rawCallbackUrl
-                    : '/'
-
-                if (result?.error) {
-                    dispatch({ type: 'setError', value: 'Неверный или просроченный код' })
-                } else if (result?.ok) {
-                    push(redirectUrl)
-                }
+                await signInWithOtp(state.otp)
             } else {
                 const result = await signIn('credentials', {
                     email: state.email.trim(),
@@ -370,6 +390,8 @@ export default function LoginPage() {
                                         maxLength={6}
                                         value={otp}
                                         onChange={(val) => dispatch({ type: 'setOtp', value: val })}
+                                        onComplete={handleOtpComplete}
+                                        fullWidth
                                         disabled={isSubmitting}
                                         hasError={Boolean(error && otp)}
                                         autoFocus

@@ -1,5 +1,6 @@
 .wrapper {
   min-height: 100vh;
+  flex-shrink: 0;
   background-color: var(--Grey-50, #F8FAFC);
   display: flex;
   flex-direction: column;
@@ -15,6 +16,7 @@
   box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08);
   width: 100%;
   max-width: 36rem;
+  flex-shrink: 0;
   overflow: hidden;
   display: flex;
   flex-direction: column;

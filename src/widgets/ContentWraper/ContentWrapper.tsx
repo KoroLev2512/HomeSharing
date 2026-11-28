@@ -25,6 +25,7 @@ const CABINET_OR_AUTH_PREFIXES = [
     '/register',
     '/forgot-password',
     '/reset-password',
+    '/esia',
 ];
 
 const ContentWrapper = ({ children }: React.PropsWithChildren) => {

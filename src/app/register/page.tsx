@@ -21,6 +21,7 @@ export default function RegisterPage() {
     const [agreeToTerms, setAgreeToTerms] = useState(false)
     const [isLoading, setIsLoading] = useState(false)
     const [error, setError] = useState('')
+    const [passwordError, setPasswordError] = useState(false)
     const [success, setSuccess] = useState('')
     const [oauthProviders, setOauthProviders] = useState<Record<string, ClientSafeProvider> | null>(null)
     const { push } = useRouter()
@@ -77,21 +78,23 @@ export default function RegisterPage() {
         e.preventDefault()
         setIsLoading(true)
         setError('')
+        setPasswordError(false)
         setSuccess('')
-
-        if (!agreeToTerms) {
-            setError('Необходимо согласиться с политикой конфиденциальности и пользовательским соглашением')
-            setIsLoading(false)
-            return
-        }
 
         if (formData.password !== formData.confirmPassword) {
             setError('Пароли не совпадают')
+            setPasswordError(true)
             setIsLoading(false)
             return
         }
         if (formData.password.length < 6) {
             setError('Пароль должен содержать минимум 6 символов')
+            setPasswordError(true)
+            setIsLoading(false)
+            return
+        }
+        if (!agreeToTerms) {
+            setError('Необходимо согласиться с политикой конфиденциальности и пользовательским соглашением')
             setIsLoading(false)
             return
         }
@@ -154,8 +157,7 @@ export default function RegisterPage() {
                         disabled={isLoading}
                         autoComplete="name"
                         size="medium"
-                        state={isLoading ? "disabled" : error && formData.name ? "error" : "enabled"}
-                        errorMessage={error && formData.name ? error : undefined}
+                        state={isLoading ? "disabled" : "enabled"}
                     />
 
                     <Input
@@ -169,8 +171,7 @@ export default function RegisterPage() {
                         disabled={isLoading}
                         autoComplete="username"
                         size="medium"
-                        state={isLoading ? "disabled" : error && formData.email ? "error" : "enabled"}
-                        errorMessage={error && formData.email ? error : undefined}
+                        state={isLoading ? "disabled" : "enabled"}
                     />
 
                     <Input
@@ -185,8 +186,7 @@ export default function RegisterPage() {
                         autoComplete="new-password"
                         size="medium"
                         showPasswordToggle={true}
-                        state={isLoading ? "disabled" : error && formData.password ? "error" : "enabled"}
-                        errorMessage={error && formData.password ? error : undefined}
+                        state={isLoading ? "disabled" : passwordError ? "error" : "enabled"}
                     />
 
                     <Input
@@ -201,8 +201,7 @@ export default function RegisterPage() {
                         autoComplete="new-password"
                         size="medium"
                         showPasswordToggle={true}
-                        state={isLoading ? "disabled" : error && formData.confirmPassword ? "error" : "enabled"}
-                        errorMessage={error && formData.confirmPassword ? error : undefined}
+                        state={isLoading ? "disabled" : passwordError ? "error" : "enabled"}
                     />
 
 

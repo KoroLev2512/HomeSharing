@@ -6,6 +6,7 @@
   display: grid;
   grid-template-rows: auto 1fr auto;
   min-height: 100dvh;
+  flex-shrink: 0;
 }
 
 /* ── Hero ────────────────────────────────────────────────────────── */

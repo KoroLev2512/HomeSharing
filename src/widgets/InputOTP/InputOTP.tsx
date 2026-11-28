@@ -34,6 +34,10 @@ function useInputOTPContext() {
 export interface InputOTPProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'onChange'> {
     value?: string
     onChange?: (value: string) => void
+    /** Вызывается, когда введена последняя цифра кода */
+    onComplete?: (value: string) => void
+    /** Растянуть слоты на всю ширину контейнера */
+    fullWidth?: boolean
     maxLength?: number
     disabled?: boolean
     autoFocus?: boolean
@@ -52,6 +56,8 @@ export const InputOTP = forwardRef<InputOTPApi, InputOTPProps>(function InputOTP
     {
         value = '',
         onChange,
+        onComplete,
+        fullWidth = false,
         maxLength = 6,
         disabled = false,
         autoFocus = false,
@@ -87,6 +93,9 @@ export const InputOTP = forwardRef<InputOTPApi, InputOTPProps>(function InputOTP
         const cleaned = e.target.value.replace(/\D/g, '').slice(0, maxLength)
         onChange?.(cleaned)
         setSelectionIndex(cleaned.length)
+        if (cleaned.length === maxLength && value.length < maxLength) {
+            onComplete?.(cleaned)
+        }
     }
 
     const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -121,7 +130,7 @@ export const InputOTP = forwardRef<InputOTPApi, InputOTPProps>(function InputOTP
             }}
         >
             <div
-                className={classNames(styles.otpContainer, { [styles.disabled]: disabled }, className)}
+                className={classNames(styles.otpContainer, { [styles.disabled]: disabled, [styles.fullWidth]: fullWidth }, className)}
                 onClick={() => focusInput()}
                 {...restProps}
             >

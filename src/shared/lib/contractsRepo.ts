@@ -178,6 +178,20 @@ if (!globalScope.__contractOtpStore) {
     globalScope.__contractOtpStore = new Map();
 }
 
+// Параллельные запросы на создание черновика по одному приглашению получают один и тот же результат
+const draftCreationsInFlight = new Map<string, Promise<IContract>>();
+
+const findContractByInvitation = async (invitationId: string): Promise<IContract | null> => {
+    const { data, error } = await getServiceClient()
+        .from('contracts')
+        .select('*, listings:listing_id(id, title, address, city, images)')
+        .eq('invitation_id', invitationId)
+        .order('created_at', { ascending: true })
+        .limit(1)
+        .maybeSingle();
+    return !error && data ? rowToContract(data as ContractRow) : null;
+};
+
 export class ContractsRepo {
     /**
      * Создает или возвращает существующий черновик договора на основе приглашения
@@ -186,18 +200,27 @@ export class ContractsRepo {
         invitationId: string,
         hostUserId: string
     ): Promise<IContract> {
+        const key = `${invitationId}:${hostUserId}`;
+        const inFlight = draftCreationsInFlight.get(key);
+        if (inFlight) return inFlight;
+
+        const promise = ContractsRepo.doCreateOrGetDraftFromInvitation(invitationId, hostUserId)
+            .finally(() => draftCreationsInFlight.delete(key));
+        draftCreationsInFlight.set(key, promise);
+        return promise;
+    }
+
+    private static async doCreateOrGetDraftFromInvitation(
+        invitationId: string,
+        hostUserId: string
+    ): Promise<IContract> {
         const supabase = getServiceClient();
 
         // 1. Проверяем существующий контракт по данному приглашению в БД или памяти
         try {
-            const { data: existingContract, error } = await supabase
-                .from('contracts')
-                .select('*, listings:listing_id(id, title, address, city, images)')
-                .eq('invitation_id', invitationId)
-                .maybeSingle();
-
-            if (!error && existingContract) {
-                return rowToContract(existingContract as ContractRow);
+            const existingContract = await findContractByInvitation(invitationId);
+            if (existingContract) {
+                return existingContract;
             }
         } catch {
             // Игнорируем ошибку обращения к таблице в Supabase, проверяем локальное хранилище
@@ -307,6 +330,10 @@ export class ContractsRepo {
 
             if (!createError && created) {
                 contractResult = rowToContract(created as ContractRow);
+            } else if (createError?.code === '23505') {
+                // Уникальный индекс по invitation_id: черновик уже создан параллельным запросом
+                const existing = await findContractByInvitation(invitationId);
+                if (existing) return existing;
             }
         } catch (e) {
             console.warn('[ContractsRepo.createOrGetDraftFromInvitation Supabase insert failed, falling back to memory]', e);

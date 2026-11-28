@@ -1,6 +1,6 @@
 'use client';
 
-import React, { Suspense, useCallback, useEffect, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ContractsService } from '@/shared/lib/contractsService';
@@ -36,9 +36,13 @@ function ContractNewContent() {
         }
     }, [invitationId]);
 
+    // StrictMode в dev вызывает эффект дважды — не создаём черновик повторно для того же приглашения
+    const initializedFor = useRef<string | null>(null);
     useEffect(() => {
+        if (initializedFor.current === invitationId) return;
+        initializedFor.current = invitationId;
         void initDraft();
-    }, [initDraft]);
+    }, [initDraft, invitationId]);
 
     if (loading) {
         return (

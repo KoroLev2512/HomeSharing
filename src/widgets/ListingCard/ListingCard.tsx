@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import classNames from 'classnames';
 import type { IListing } from '@/shared/types/listing';
@@ -21,6 +22,8 @@ interface IProps {
     layout?: 'list' | 'grid';
     className?: string;
     priority?: boolean;
+    /** Режим владельца: вместо «Избранного» — кнопка «Редактировать», без даты публикации */
+    editHref?: string;
 }
 
 interface IFavoriteButtonProps {
@@ -53,6 +56,20 @@ const FavoriteButton: React.FC<IFavoriteButtonProps> = ({ listingId }) => {
                     strokeLinejoin="round"
                 />
             </svg>
+        </button>
+    );
+};
+
+const EditButton: React.FC<{ href: string }> = ({ href }) => {
+    const router = useRouter();
+    const handleClick = (e: React.MouseEvent) => {
+        e.preventDefault();
+        e.stopPropagation();
+        router.push(href);
+    };
+    return (
+        <button type="button" className={styles.editButton} onClick={handleClick}>
+            Редактировать
         </button>
     );
 };
@@ -167,7 +184,7 @@ const PhotoCarousel: React.FC<ICarouselProps> = ({ photos, alt, priority }) => {
     );
 };
 
-export const ListingCard: React.FC<IProps> = ({ listing, layout = 'list', className, priority }) => {
+export const ListingCard: React.FC<IProps> = ({ listing, layout = 'list', className, priority, editHref }) => {
     const photos = listing.images.length > 0 ? listing.images : ['/rooms/room.png'];
 
     return (
@@ -182,7 +199,7 @@ export const ListingCard: React.FC<IProps> = ({ listing, layout = 'list', classN
                     {listing.isVerified && <span className={styles.badgeVerified}>Проверено в Росреестре</span>}
                 </div>
 
-                <FavoriteButton listingId={listing.id} />
+                {editHref ? <EditButton href={editHref} /> : <FavoriteButton listingId={listing.id} />}
             </div>
 
             <div className={styles.body}>
@@ -212,10 +229,12 @@ export const ListingCard: React.FC<IProps> = ({ listing, layout = 'list', classN
                 )}
 
                 <div className={styles.footer}>
-                    <div className={styles.publishedAt}>
-                        <CalendarIcon width={14} height={14} color="#9a9a9a" />
-                        <span>{formatPublishedAt(listing.publishedAt)}</span>
-                    </div>
+                    {!editHref && (
+                        <div className={styles.publishedAt}>
+                            <CalendarIcon width={14} height={14} color="#9a9a9a" />
+                            <span>{formatPublishedAt(listing.publishedAt)}</span>
+                        </div>
+                    )}
                     <div className={styles.owner}>
                         {listing.owner.type === 'agency' ? 'Агентство' : 'Собственник'} · {listing.owner.name}
                     </div>

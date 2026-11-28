@@ -59,8 +59,8 @@ function HouseIllustration() {
             <ellipse cx="130" cy="68" rx="7" ry="5" fill="#B56E57" />
 
             {/* Door */}
-            <rect x="106" y="152" width="48" height="48" rx="24 24 4 4" fill="#8B6F52" />
-            <rect x="106" y="152" width="48" height="26" rx="24 24 0 0" fill="#7A6048" />
+            <path d="M106 176 A24 24 0 0 1 154 176 V196 A4 4 0 0 1 150 200 H110 A4 4 0 0 1 106 196 Z" fill="#8B6F52" />
+            <path d="M106 176 A24 24 0 0 1 154 176 V178 H106 Z" fill="#7A6048" />
             {/* Door knob */}
             <circle cx="146" cy="178" r="3.5" fill="#E6B840" />
             <circle cx="146" cy="178" r="1.5" fill="#C9A030" />

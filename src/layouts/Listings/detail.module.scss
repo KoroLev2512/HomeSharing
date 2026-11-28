@@ -6,8 +6,7 @@ $listing-hero-sticky-offset: 5.8125rem;
 
 .root {
   width: 100%;
-  flex: 1;
-  min-height: 0;
+  flex: 1 0 auto;
   margin: 0 auto;
   padding: 0 1.5rem 4rem;
   box-sizing: border-box;

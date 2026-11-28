@@ -620,3 +620,10 @@
     padding: 0.625rem 1rem;
   }
 }
+
+/* Помещения владельца: вертикальные карточки как в каталоге */
+.ownerListingsGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(17.5rem, 1fr));
+  gap: 1rem;
+}

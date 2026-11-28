@@ -7,9 +7,10 @@ import { HostListingsService } from '@/shared/lib/hostListingsService';
 import { InvitationsService } from '@/shared/lib/invitationsService';
 import { HostBookingsService } from '@/shared/lib/hostBookingsService';
 import type { IListing } from '@/shared/types/listing';
+import { ListingCard } from '@/widgets/ListingCard';
 import type { IInvitation } from '@/shared/types/invitation';
 import type { IBookingWithListing } from '@/shared/types/booking';
-import { dealLabel, formatPrice } from '@/shared/lib/formatListing';
+import { formatPrice } from '@/shared/lib/formatListing';
 import styles from './home.module.scss';
 
 interface Props {
@@ -120,7 +121,7 @@ export const HostCommandCenter: React.FC<Props> = ({ userName }) => {
                     <span className={styles.kpiValue} style={{ color: '#16a34a' }}>
                         {activeStays.length}
                     </span>
-                    <span className={styles.kpiSub}>Мониторинг заездов и ключей →</span>
+                    <span className={styles.kpiSub}>Мониторинг заездов и ключей</span>
                 </Link>
 
                 <div className={styles.kpiCard}>
@@ -192,7 +193,7 @@ export const HostCommandCenter: React.FC<Props> = ({ userName }) => {
                     <h2>Активные заселения и договоры</h2>
                     <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
                         <Link href="/host/stays" className={styles.viewAllLink} style={{ fontWeight: 600 }}>
-                            🏠 Мониторинг проживаний →
+                            Мониторинг проживаний
                         </Link>
                         <Link href="/host/bookings" className={styles.viewAllLink}>
                             Журнал бронирований
@@ -266,7 +267,10 @@ export const HostCommandCenter: React.FC<Props> = ({ userName }) => {
             <section className={styles.section}>
                 <div className={styles.sectionHeader}>
                     <h2>Помещения владельца</h2>
-                    <Link href="/host/listings" className={styles.viewAllLink}>Все помещения ({listings.length})</Link>
+                    <Link href="/host/listings" className={styles.quickActionBtn}>
+                        <span>Все помещения</span>
+                        <span className={styles.actionBadge}>{listings.length}</span>
+                    </Link>
                 </div>
 
                 {listings.length === 0 ? (
@@ -278,40 +282,10 @@ export const HostCommandCenter: React.FC<Props> = ({ userName }) => {
                         </Link>
                     </div>
                 ) : (
-                    <div className={styles.scheduleGrid}>
-                        {listings.slice(0, 4).map((l) => {
-                            const cover = l.images?.[0] || '/rooms/room.png';
-                            return (
-                                <div key={l.id} className={styles.scheduleCard}>
-                                    <div style={{ position: 'relative', width: '100%', height: '8rem', borderRadius: '0.5rem', overflow: 'hidden', background: '#f1f5f9' }}>
-                                        <Image
-                                            src={cover}
-                                            alt={l.title}
-                                            fill
-                                            style={{ objectFit: 'cover' }}
-                                            sizes="20rem"
-                                        />
-                                    </div>
-                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                        <Link href={`/listings/${l.id}`} className={styles.scheduleTitle}>
-                                            {l.title}
-                                        </Link>
-                                        <span style={{ fontSize: '0.75rem', fontWeight: 600, padding: '0.2rem 0.5rem', borderRadius: '0.35rem', background: '#f1f5f9' }}>
-                                            {l.status === 'occupied' ? 'Занято' : l.status === 'maintenance' ? 'Ремонт' : l.status === 'archived' ? 'В архиве' : 'Активно'}
-                                        </span>
-                                    </div>
-                                    <div className={styles.scheduleDetails}>
-                                        <span>📍 {l.city}, {l.address}</span>
-                                        <span>{formatPrice(l.price, l.pricePeriod ?? null)} · {dealLabel[l.dealType]}</span>
-                                    </div>
-                                    <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.25rem' }}>
-                                        <Link href={`/host/listings/${l.id}/edit`} className={styles.quickActionBtn} style={{ flex: 1, justifyContent: 'center' }}>
-                                            Редактировать
-                                        </Link>
-                                    </div>
-                                </div>
-                            );
-                        })}
+                    <div className={styles.ownerListingsGrid}>
+                        {listings.slice(0, 4).map((l) => (
+                            <ListingCard key={l.id} listing={l} layout="grid" editHref={`/host/listings/${l.id}/edit`} />
+                        ))}
                     </div>
                 )}
             </section>

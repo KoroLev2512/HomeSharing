@@ -150,6 +150,28 @@
   }
 }
 
+.editButton {
+  position: absolute;
+  top: 0.625rem;
+  right: 0.625rem;
+  height: 2.25rem;
+  padding: 0 0.875rem;
+  border-radius: 1.125rem;
+  background: rgba(0, 0, 0, 0.45);
+  border: none;
+  color: #fff;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.18s ease;
+  backdrop-filter: blur(0.25rem);
+  z-index: 5;
+
+  &:hover {
+    background: rgba(0, 0, 0, 0.65);
+  }
+}
+
 .favoriteButtonActive {
   background: rgba(255, 255, 255, 0.95);
 

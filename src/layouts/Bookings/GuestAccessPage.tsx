@@ -122,15 +122,19 @@ export function GuestAccessPage({ bookingId }: { bookingId: string }) {
         loadAccessData();
     }, [loadAccessData]);
 
-    // Таймер обратного отсчета
+    // Таймер обратного отсчёта.
+    // Создаём ОДИН interval при монтировании/изменении начального значения countdownMs.
+    // Не передаём countdownMs в deps — иначе интервал пересоздаётся каждую секунду.
+    // При revoked/expired таймер не нужен — показывать его бессмысленно.
+    const isTimerNeeded = countdownMs > 0 && evaluation?.status !== 'revoked' && evaluation?.status !== 'expired';
     useEffect(() => {
-        if (countdownMs <= 0) return;
+        if (!isTimerNeeded) return;
 
         const interval = setInterval(() => {
             setCountdownMs((prev) => {
                 if (prev <= 1000) {
                     clearInterval(interval);
-                    loadAccessData();
+                    void loadAccessData();
                     return 0;
                 }
                 return prev - 1000;
@@ -138,10 +142,15 @@ export function GuestAccessPage({ bookingId }: { bookingId: string }) {
         }, 1000);
 
         return () => clearInterval(interval);
-    }, [countdownMs, loadAccessData]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [isTimerNeeded, loadAccessData]);
 
     const handleCopy = (text: string, fieldName: string) => {
-        navigator.clipboard.writeText(text);
+        try {
+            void navigator.clipboard.writeText(text);
+        } catch {
+            // clipboard may be unavailable (non-HTTPS or permissions denied)
+        }
         setCopiedField(fieldName);
         setTimeout(() => setCopiedField(null), 2000);
     };

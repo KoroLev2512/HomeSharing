@@ -13,6 +13,7 @@ interface HostAccessControlWidgetProps {
 export function HostAccessControlWidget({ contract, onUpdate }: HostAccessControlWidgetProps) {
     const [evaluation, setEvaluation] = useState<IAccessEvaluationResult | null>(null);
     const [loading, setLoading] = useState<boolean>(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [actionLoading, setActionLoading] = useState<boolean>(false);
     const [error, setError] = useState<string | null>(null);
     const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -23,14 +24,17 @@ export function HostAccessControlWidget({ contract, onUpdate }: HostAccessContro
     const loadEvaluation = useCallback(async () => {
         try {
             setLoading(true);
-            setError(null);
+            setLoadError(null);
             const res = await fetch(`/api/access/evaluate?contractId=${encodeURIComponent(contract.id)}`);
             if (res.ok) {
                 const data: IAccessEvaluationResult = await res.json();
                 setEvaluation(data);
+            } else {
+                const errData = await res.json().catch(() => ({}));
+                setLoadError((errData as { error?: string }).error || 'Не удалось загрузить статус доступа');
             }
         } catch {
-            // non-fatal
+            setLoadError('Ошибка при загрузке статуса доступа');
         } finally {
             setLoading(false);
         }
@@ -62,7 +66,7 @@ export function HostAccessControlWidget({ contract, onUpdate }: HostAccessContro
 
             if (!res.ok) {
                 const errData = await res.json().catch(() => ({}));
-                throw new Error(errData.error || 'Не удалось открыть ранний доступ');
+                throw new Error((errData as { error?: string }).error || 'Не удалось открыть ранний доступ');
             }
 
             const updatedEval: IAccessEvaluationResult = await res.json();
@@ -94,7 +98,7 @@ export function HostAccessControlWidget({ contract, onUpdate }: HostAccessContro
 
             if (!res.ok) {
                 const errData = await res.json().catch(() => ({}));
-                throw new Error(errData.error || 'Не удалось отозвать доступ');
+                throw new Error((errData as { error?: string }).error || 'Не удалось отозвать доступ');
             }
 
             setIsRevokeModalOpen(false);
@@ -111,7 +115,11 @@ export function HostAccessControlWidget({ contract, onUpdate }: HostAccessContro
 
     const handleCopyGuestLink = () => {
         const url = `${window.location.origin}/bookings/${contract.id}/access`;
-        navigator.clipboard.writeText(url);
+        try {
+            void navigator.clipboard.writeText(url);
+        } catch {
+            // clipboard may be unavailable (non-HTTPS or permissions denied)
+        }
         setCopied(true);
         setTimeout(() => setCopied(false), 2000);
     };
@@ -120,9 +128,27 @@ export function HostAccessControlWidget({ contract, onUpdate }: HostAccessContro
         return null;
     }
 
+    if (!loading && loadError && !evaluation) {
+        return (
+            <div className={styles.widgetCard}>
+                <div className={styles.alertError}>
+                    ⚠️ {loadError}
+                </div>
+            </div>
+        );
+    }
+
     const isGranted = evaluation?.isAccessGranted;
     const isEarly = evaluation?.requirements?.earlyAccessAllowed;
     const status = evaluation?.status || 'blocked';
+
+    // «Отозвать доступ» показываем только когда доступ реально открыт (granted) ИЛИ
+    // ещё только предстоит (blocked/waiting) — на expired/completed смысла нет.
+    const canRevoke =
+        status !== 'revoked' &&
+        status !== 'expired' &&
+        // при completed договор уже завершён — ключи аннулированы автоматически
+        contract.status !== 'completed';
 
     return (
         <div className={styles.widgetCard}>
@@ -199,7 +225,7 @@ export function HostAccessControlWidget({ contract, onUpdate }: HostAccessContro
 
             {/* Панель действий хоста */}
             <div className={styles.actionsBar}>
-                {/* Кнопка 1: Разрешить ранний заезд */}
+                {/* Кнопка 1: Разрешить ранний заезд — только если доступ ещё не открыт и не отозван/истёк */}
                 {!isGranted && !isEarly && status !== 'revoked' && status !== 'expired' && (
                     <button
                         type="button"
@@ -211,8 +237,8 @@ export function HostAccessControlWidget({ contract, onUpdate }: HostAccessContro
                     </button>
                 )}
 
-                {/* Кнопка 2: Экстренный отзыв */}
-                {(isGranted || isEarly) && status !== 'revoked' && (
+                {/* Кнопка 2: Экстренный отзыв — только когда ещё имеет смысл */}
+                {canRevoke && (
                     <button
                         type="button"
                         onClick={() => setIsRevokeModalOpen(true)}

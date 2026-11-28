@@ -10,6 +10,17 @@
   cursor: text;
   user-select: none;
 
+  &.fullWidth {
+    .otpGroup {
+      flex: 1;
+    }
+
+    .otpSlot {
+      flex: 1;
+      width: auto;
+    }
+  }
+
   &.disabled {
     opacity: 0.5;
     cursor: not-allowed;
