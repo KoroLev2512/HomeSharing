@@ -101,10 +101,11 @@ export default function GuestCheckoutPage(props: {
     }, [loadData]);
 
     const handleRoomFileUpload = (roomIndex: number, e: React.ChangeEvent<HTMLInputElement>) => {
-        const files = e.target.files;
-        if (!files || files.length === 0) return;
+        const files = Array.from(e.target.files ?? []);
+        e.target.value = '';
+        if (files.length === 0) return;
 
-        Array.from(files).forEach((file) => {
+        files.forEach((file) => {
             const reader = new FileReader();
             reader.onload = (uploadEvent) => {
                 const url = uploadEvent.target?.result as string;
@@ -153,10 +154,11 @@ export default function GuestCheckoutPage(props: {
     };
 
     const handleMetersFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const files = e.target.files;
-        if (!files || files.length === 0) return;
+        const files = Array.from(e.target.files ?? []);
+        e.target.value = '';
+        if (files.length === 0) return;
 
-        Array.from(files).forEach((file) => {
+        files.forEach((file) => {
             const reader = new FileReader();
             reader.onload = (uploadEvent) => {
                 const url = uploadEvent.target?.result as string;

@@ -123,12 +123,17 @@ export default function GuestCheckinHubPage(props: {
         if (!hubData?.checkInDateTime) return;
 
         const targetMs = new Date(hubData.checkInDateTime).getTime();
+        let interval: ReturnType<typeof setInterval> | null = null;
 
         const updateTimer = () => {
             const diff = targetMs - Date.now();
             if (diff <= 0) {
                 setTimeLeft({ hours: 0, minutes: 0, seconds: 0, isExpired: true });
-                // If it just expired and secrets weren't unlocked yet, reload to fetch secret codes
+                if (interval) {
+                    clearInterval(interval);
+                    interval = null;
+                }
+                // If it just expired and secrets weren't unlocked yet, reload once to fetch secret codes
                 if (!hubData.isCheckinTimeReached) {
                     void loadData();
                 }
@@ -141,13 +146,21 @@ export default function GuestCheckinHubPage(props: {
         };
 
         updateTimer();
-        const interval = setInterval(updateTimer, 1000);
-        return () => clearInterval(interval);
+        if (targetMs > Date.now()) {
+            interval = setInterval(updateTimer, 1000);
+        }
+        return () => {
+            if (interval) clearInterval(interval);
+        };
     }, [hubData?.checkInDateTime, hubData?.isCheckinTimeReached, loadData]);
 
     const handleCopy = (key: string, text?: string | null) => {
         if (!text) return;
-        void navigator.clipboard.writeText(text);
+        try {
+            void navigator.clipboard.writeText(text);
+        } catch {
+            // clipboard may be unavailable (non-HTTPS or permissions denied)
+        }
         setCopiedKey(key);
         setTimeout(() => setCopiedKey(null), 2000);
     };
@@ -191,7 +204,10 @@ export default function GuestCheckinHubPage(props: {
                             'Инструкции по бесконтактному заселению и коды доступа открываются только после того, как договор найма подписан обеими сторонами.'}
                     </p>
                     {hubData?.contract?.id && (
-                        <Link href={`/contracts/${hubData.contract.id}`} className={styles.primaryBtn}>
+                        <Link
+                            href={`/contracts/${hubData.contract.id}${token ? `?token=${encodeURIComponent(token)}` : ''}`}
+                            className={styles.primaryBtn}
+                        >
                             ✍️ Перейти к подписанию договора
                         </Link>
                     )}

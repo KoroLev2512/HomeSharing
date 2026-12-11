@@ -71,10 +71,11 @@ export default function CheckinInspectionPage(props: {
 
     // Добавление фото к комнате через Data URL
     const handleRoomFileUpload = (roomIndex: number, e: React.ChangeEvent<HTMLInputElement>) => {
-        const files = e.target.files;
-        if (!files || files.length === 0) return;
+        const files = Array.from(e.target.files ?? []);
+        e.target.value = '';
+        if (files.length === 0) return;
 
-        Array.from(files).forEach((file) => {
+        files.forEach((file) => {
             const reader = new FileReader();
             reader.onload = (uploadEvent) => {
                 const url = uploadEvent.target?.result as string;
@@ -146,10 +147,11 @@ export default function CheckinInspectionPage(props: {
 
     // Фото к дефекту
     const handleDefectFileUpload = (defectIndex: number, e: React.ChangeEvent<HTMLInputElement>) => {
-        const files = e.target.files;
-        if (!files || files.length === 0) return;
+        const files = Array.from(e.target.files ?? []);
+        e.target.value = '';
+        if (files.length === 0) return;
 
-        Array.from(files).forEach((file) => {
+        files.forEach((file) => {
             const reader = new FileReader();
             reader.onload = (uploadEvent) => {
                 const url = uploadEvent.target?.result as string;
@@ -170,10 +172,11 @@ export default function CheckinInspectionPage(props: {
 
     // Фото к счётчикам
     const handleMetersFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const files = e.target.files;
-        if (!files || files.length === 0) return;
+        const files = Array.from(e.target.files ?? []);
+        e.target.value = '';
+        if (files.length === 0) return;
 
-        Array.from(files).forEach((file) => {
+        files.forEach((file) => {
             const reader = new FileReader();
             reader.onload = (uploadEvent) => {
                 const url = uploadEvent.target?.result as string;

@@ -14,6 +14,11 @@ async function runStage5Tests() {
     const tenantId = 'tenant-user-stage5';
     const invitationToken = 'inv-token-stage5-decline';
 
+    const toYmd = (daysFromNow: number) => {
+        const d = new Date(Date.now() + daysFromNow * 86400_000);
+        return d.toISOString().slice(0, 10);
+    };
+
     const baseContract: IContract = {
         id: 'contract-stage5-test-1',
         contractNumber: 'HS-2026-55001',
@@ -50,8 +55,8 @@ async function runStage5Tests() {
             city: 'Москва',
             address: 'ул. Новый Арбат, д. 15',
         },
-        startDate: '2026-10-15',
-        endDate: '2027-04-15',
+        startDate: toYmd(14),
+        endDate: toYmd(194),
         checkInTime: '15:00',
         checkOutTime: '12:00',
         price: 90000,
@@ -114,7 +119,7 @@ async function runStage5Tests() {
         id: 'contract-stage5-test-3',
         contractNumber: 'HS-2026-55003',
         status: 'fully_signed',
-        startDate: '2026-11-01',
+        startDate: toYmd(20),
         hostSignature: {
             signedAt: new Date().toISOString(),
             signerName: 'Смирнов Андрей Васильевич',

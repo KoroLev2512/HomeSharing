@@ -309,18 +309,26 @@ export function HostStaysDashboard() {
                                         <span className={styles.infoLabel}>Наниматель</span>
                                         <span className={styles.infoValue}>{stay.tenant.name || 'Гость'}</span>
                                         <span className={styles.infoSub}>
-                                            <a href={`tel:${stay.tenant.phone}`} style={{ color: '#2563eb', textDecoration: 'none' }}>
-                                                📞 {stay.tenant.phone || 'Телефон не указан'}
-                                            </a>
+                                            {stay.tenant.phone ? (
+                                                <a href={`tel:${stay.tenant.phone}`} style={{ color: '#2563eb', textDecoration: 'none' }}>
+                                                    📞 {stay.tenant.phone}
+                                                </a>
+                                            ) : (
+                                                '📞 Телефон не указан'
+                                            )}
                                         </span>
                                     </div>
 
                                     <div className={styles.infoItem}>
                                         <span className={styles.infoLabel}>Электронная почта</span>
                                         <span className={styles.infoValue}>
-                                            <a href={`mailto:${stay.tenant.email}`} style={{ color: '#2563eb', textDecoration: 'none' }}>
-                                                ✉️ {stay.tenant.email || 'Email не указан'}
-                                            </a>
+                                            {stay.tenant.email ? (
+                                                <a href={`mailto:${stay.tenant.email}`} style={{ color: '#2563eb', textDecoration: 'none' }}>
+                                                    ✉️ {stay.tenant.email}
+                                                </a>
+                                            ) : (
+                                                '✉️ Email не указан'
+                                            )}
                                         </span>
                                         <span className={styles.infoSub}>Для уведомлений и отчетов</span>
                                     </div>
@@ -380,7 +388,7 @@ export function HostStaysDashboard() {
                                 <div className={styles.cardFooter}>
                                     {isAwaitingCheckoutVerification && (
                                         <Link
-                                            href={`/checkout/${stay.contractId}`}
+                                            href={`/host/contracts/${stay.contractId}`}
                                             className={styles.actionBtnWarning}
                                         >
                                             📦 Проверить отчет выселения и залог →
@@ -395,7 +403,7 @@ export function HostStaysDashboard() {
                                     </Link>
 
                                     <Link
-                                        href={`/contracts/${stay.contractId}`}
+                                        href={`/host/contracts/${stay.contractId}`}
                                         className={styles.actionBtnSecondary}
                                     >
                                         📄 Договор

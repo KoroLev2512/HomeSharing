@@ -118,7 +118,7 @@ export function StayDetailsPage({ stayId }: Props) {
                     <button type="button" onClick={loadStayDetails} className={styles.refreshBtn}>
                         🔄 Обновить
                     </button>
-                    <Link href={`/contracts/${stay.contractId}`} className={styles.backLink}>
+                    <Link href={`/contracts/${stay.contractId}${token ? `?token=${encodeURIComponent(token)}` : ''}`} className={styles.backLink}>
                         📄 Договор №{stay.contractNumber}
                     </Link>
                 </div>
@@ -202,7 +202,7 @@ export function StayDetailsPage({ stayId }: Props) {
                 {/* Панель быстрых действий гостя */}
                 <div className={styles.quickActionsRow}>
                     <Link
-                        href={`/bookings/${stay.contractId}/access`}
+                        href={`/bookings/${stay.contractId}/access${token ? `?token=${encodeURIComponent(token)}` : ''}`}
                         className={styles.actionBtnAccess}
                     >
                         🔑 Цифровые ключи и PIN (IoT)
@@ -210,7 +210,7 @@ export function StayDetailsPage({ stayId }: Props) {
 
                     {!stay.checkinStatus.inspected && (
                         <Link
-                            href={`/checkin/${stay.contractId}`}
+                            href={`/checkin/${stay.contractId}${token ? `?token=${encodeURIComponent(token)}` : ''}`}
                             className={styles.actionBtnCheckin}
                         >
                             📦 Завершить онлайн-заселение
@@ -219,7 +219,7 @@ export function StayDetailsPage({ stayId }: Props) {
 
                     {(isLiving || isCheckoutDue || stay.checkoutStatus.submitted) && (
                         <Link
-                            href={`/checkout/${stay.contractId}`}
+                            href={`/checkout/${stay.contractId}${token ? `?token=${encodeURIComponent(token)}` : ''}`}
                             className={styles.actionBtnCheckout}
                         >
                             🚪 {stay.checkoutStatus.submitted ? 'Статус выселения и залог' : 'Онлайн-выселение'}

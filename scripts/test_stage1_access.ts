@@ -41,6 +41,11 @@ async function runStage1AccessTests() {
     // -------------------------------------------------------------------------
     // Тест 1: Блокировка доступа при неподписанном договоре
     // -------------------------------------------------------------------------
+    const toYmd = (daysFromNow: number) => {
+        const d = new Date(Date.now() + daysFromNow * 86400_000);
+        return d.toISOString().slice(0, 10);
+    };
+
     const draftContract: IContract = {
         id: 'contract-access-unsigned',
         contractNumber: 'HS-2026-ACC-01',
@@ -53,8 +58,8 @@ async function runStage1AccessTests() {
         hostData: { fullName: 'Владелец Объема', phone: '+79991112233', email: 'host.access@example.com' },
         tenantData: { fullName: 'Гость Арендатор', phone: '+79994445566', email: 'tenant.access@example.com' },
         propertyData: { title: 'Студия у метро', city: 'Москва', address: 'ул. Тверская, 15' },
-        startDate: '2026-09-18',
-        endDate: '2026-10-18',
+        startDate: toYmd(10),
+        endDate: toYmd(40),
         checkInTime: '14:00',
         checkOutTime: '12:00',
         price: 50000,
