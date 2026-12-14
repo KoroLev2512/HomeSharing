@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { InvitationsService } from '@/shared/lib/invitationsService';
 import { INVITATION_STATUS_LABELS, type IInvitation, type InvitationStatus } from '@/shared/types/invitation';
 import styles from './styles.module.scss';
+import { PageLoader } from '@/shared/ui/PageLoader';
 
 export default function HostInvitationDetailPage(props: {
     params: Promise<{ id: string }>;
@@ -197,12 +198,7 @@ export default function HostInvitationDetailPage(props: {
     if (loading) {
         return (
             <div className={styles.container}>
-                <Link href="/host/invitations" className={styles.backLink}>
-                    ← К списку приглашений
-                </Link>
-                <div style={{ textAlign: 'center', padding: '3rem 1rem', color: '#64748b' }}>
-                    Загрузка данных приглашения...
-                </div>
+                <PageLoader label="Загрузка данных приглашения..." />
             </div>
         );
     }

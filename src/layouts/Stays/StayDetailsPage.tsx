@@ -7,6 +7,7 @@ import { useSearchParams } from 'next/navigation';
 import type { IStayDetails } from '@/shared/types/stay';
 import { STAY_STAGE_LABELS } from '@/shared/types/stay';
 import styles from './stayDetails.module.scss';
+import { PageLoader } from '@/shared/ui/PageLoader';
 
 interface Props {
     stayId: string;
@@ -70,10 +71,7 @@ export function StayDetailsPage({ stayId }: Props) {
     if (loading) {
         return (
             <div className={styles.container}>
-                <div className={styles.loadingBox}>
-                    <div className={styles.spinner} />
-                    <span>Загрузка памятки и информации о проживании...</span>
-                </div>
+                <PageLoader label="Загрузка памятки и информации о проживании..." />
             </div>
         );
     }

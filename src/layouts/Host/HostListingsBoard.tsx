@@ -108,18 +108,6 @@ export const HostListingsBoard: React.FC = () => {
 
     return (
         <div className={styles.root}>
-            <div className={styles.toolbar}>
-                {listings === null ? (
-                    <HostListingsToolbarSkeleton />
-                ) : (
-                    <p className={styles.subtitle}>
-                        {listings.length === 0
-                            ? 'Помещений не найдено'
-                            : `Всего в списке: ${listings.length}`}
-                    </p>
-                )}
-            </div>
-
             <div className={styles.statusTabs}>
                 {STATUS_FILTERS.map((f) => (
                     <button
@@ -131,6 +119,18 @@ export const HostListingsBoard: React.FC = () => {
                         {f.label}
                     </button>
                 ))}
+            </div>
+
+            <div className={styles.toolbar}>
+                {listings === null ? (
+                    <HostListingsToolbarSkeleton />
+                ) : (
+                    <p className={styles.subtitle}>
+                        {listings.length === 0
+                            ? 'Помещений не найдено'
+                            : `Всего в списке: ${listings.length}`}
+                    </p>
+                )}
             </div>
 
             {error && <div className={styles.error}>{error}</div>}

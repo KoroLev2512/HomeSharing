@@ -8,6 +8,7 @@ import type { IListing } from '@/shared/types/listing';
 import type { ICheckinGuide } from '@/shared/types/checkin';
 import { CheckinGuideForm } from '@/widgets/Checkin/CheckinGuideForm';
 import styles from './instructions.module.scss';
+import { PageLoader } from '@/shared/ui/PageLoader';
 
 export default function HostListingInstructionsPage(props: {
     params: Promise<{ id: string }>;
@@ -49,10 +50,7 @@ export default function HostListingInstructionsPage(props: {
     if (loading) {
         return (
             <div className={styles.pageRoot}>
-                <div className={styles.loadingBox}>
-                    <div className={styles.spinner} />
-                    <span>Загрузка инструкций по онлайн-заселению...</span>
-                </div>
+                <PageLoader label="Загрузка инструкций по онлайн-заселению..." />
             </div>
         );
     }

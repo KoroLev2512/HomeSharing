@@ -6,6 +6,7 @@ import { useSearchParams } from 'next/navigation';
 import { CheckinGuestService } from '@/shared/lib/checkinGuestService';
 import type { ICheckinHubData } from '@/shared/lib/checkinGuidesRepo';
 import styles from './checkinHub.module.scss';
+import { PageLoader } from '@/shared/ui/PageLoader';
 
 export default function GuestCheckinHubPage(props: {
     params: Promise<{ id: string }>;
@@ -168,10 +169,7 @@ export default function GuestCheckinHubPage(props: {
     if (loading) {
         return (
             <div className={styles.hubContainer}>
-                <div className={styles.loadingBox}>
-                    <div className={styles.spinner} />
-                    <span>Загрузка центра дистанционного заселения...</span>
-                </div>
+                <PageLoader label="Загрузка центра дистанционного заселения..." />
             </div>
         );
     }

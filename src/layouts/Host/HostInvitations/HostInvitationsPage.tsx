@@ -8,6 +8,7 @@ import { HostListingsService } from '@/shared/lib/hostListingsService';
 import { INVITATION_STATUS_LABELS, type IInvitation, type InvitationStatus } from '@/shared/types/invitation';
 import type { IListing } from '@/shared/types/listing';
 import styles from './invitations.module.scss';
+import { PageLoader } from '@/shared/ui/PageLoader';
 
 const TAB_FILTERS = [
     { key: 'all', label: 'Все' },
@@ -203,6 +204,19 @@ export const HostInvitationsPage: React.FC = () => {
 
     return (
         <div className={styles.root}>
+            <div className={styles.tabs}>
+                {TAB_FILTERS.map((f) => (
+                    <button
+                        key={f.key}
+                        type="button"
+                        className={`${styles.tab} ${statusFilter === f.key ? styles.tabActive : ''}`}
+                        onClick={() => handleFilterChange(f.key)}
+                    >
+                        {f.label}
+                    </button>
+                ))}
+            </div>
+
             <div className={styles.toolbar}>
                 <div>
                     <p className={styles.subtitle}>
@@ -216,21 +230,8 @@ export const HostInvitationsPage: React.FC = () => {
                     className={styles.primaryBtn}
                     onClick={() => setModalOpen(true)}
                 >
-                    + Пригласить жильца
+                    Пригласить жильца
                 </button>
-            </div>
-
-            <div className={styles.tabs}>
-                {TAB_FILTERS.map((f) => (
-                    <button
-                        key={f.key}
-                        type="button"
-                        className={`${styles.tab} ${statusFilter === f.key ? styles.tabActive : ''}`}
-                        onClick={() => handleFilterChange(f.key)}
-                    >
-                        {f.label}
-                    </button>
-                ))}
             </div>
 
             {error && (
@@ -245,23 +246,7 @@ export const HostInvitationsPage: React.FC = () => {
             {successMessage && <div className={styles.success}>{successMessage}</div>}
 
             {loading && (
-                <div className={styles.list}>
-                    <div className={styles.loading}>
-                        Загрузка списка приглашений...
-                    </div>
-                    {[1, 2, 3].map((idx) => (
-                        <div key={idx} className={styles.skeletonCard}>
-                            <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
-                                <div style={{ width: '4rem', height: '4rem', borderRadius: '0.5rem', background: '#f1f5f9' }} />
-                                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', flex: 1 }}>
-                                    <div className={styles.skeletonLine} style={{ width: '40%' }} />
-                                    <div className={styles.skeletonLine} style={{ width: '25%' }} />
-                                </div>
-                            </div>
-                            <div className={styles.skeletonLine} style={{ width: '100%', height: '2.5rem' }} />
-                        </div>
-                    ))}
-                </div>
+                <PageLoader label="Загрузка списка приглашений..." compact />
             )}
 
             {!loading && invitations && invitations.length === 0 && (

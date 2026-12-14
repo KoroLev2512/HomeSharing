@@ -3,7 +3,6 @@
 import React, { useLayoutEffect } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import classNames from 'classnames';
 import { useSession } from 'next-auth/react';
 import { HostShellSessionSkeleton } from '@/layouts/Host/HostCabinetSkeletons';
 import styles from './shell.module.scss';
@@ -11,14 +10,6 @@ import styles from './shell.module.scss';
 interface IProps {
     children: React.ReactNode;
 }
-
-const TABS = [
-    { href: '/host/listings', label: 'Мои помещения' },
-    { href: '/host/stays', label: 'Мониторинг проживаний' },
-    { href: '/host/bookings', label: 'Заявки на бронирование' },
-    { href: '/host/invitations', label: 'Приглашения' },
-    { href: '/host/contracts', label: 'Договоры найма' },
-];
 
 export const HostShell: React.FC<IProps> = ({ children }) => {
     const pathname = usePathname();
@@ -65,20 +56,6 @@ export const HostShell: React.FC<IProps> = ({ children }) => {
                     Добавить помещение
                 </Link>
             </header>
-            <nav className={styles.tabs} aria-label="Разделы кабинета арендодателя">
-                {TABS.map((t) => {
-                    const isActive = pathname?.startsWith(t.href);
-                    return (
-                        <Link
-                            key={t.href}
-                            href={t.href}
-                            className={classNames(styles.tab, { [styles.tabActive]: isActive })}
-                        >
-                            {t.label}
-                        </Link>
-                    );
-                })}
-            </nav>
             <main className={styles.body}>{children}</main>
         </div>
     );

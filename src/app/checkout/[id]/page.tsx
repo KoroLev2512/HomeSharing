@@ -14,6 +14,7 @@ import type {
     KeysReturnMethod,
 } from '@/shared/types/contract';
 import styles from './checkout.module.scss';
+import { PageLoader } from '@/shared/ui/PageLoader';
 
 const DEFAULT_ROOMS = ['Прихожая', 'Кухня', 'Гостиная / Спальня', 'Санузел'];
 
@@ -225,10 +226,7 @@ export default function GuestCheckoutPage(props: {
     if (loading) {
         return (
             <div className={styles.pageContainer}>
-                <div style={{ padding: '3rem', textAlign: 'center', color: '#64748b' }}>
-                    <span className={styles.spinner} style={{ borderTopColor: '#2563eb', marginRight: '0.5rem' }} />
-                    Загрузка формы онлайн-выселения...
-                </div>
+                <PageLoader label="Загрузка формы онлайн-выселения..." />
             </div>
         );
     }

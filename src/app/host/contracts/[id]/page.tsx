@@ -10,6 +10,7 @@ import { ContractCancelModal } from '@/widgets/Contract/ContractCancelModal';
 import { ContractCompleteModal } from '@/widgets/Contract/ContractCompleteModal';
 import { HostCheckoutModal } from '@/widgets/Contract/HostCheckoutModal';
 import { HostAccessControlWidget } from '@/widgets/Contract/HostAccessControlWidget';
+import { PageLoader } from '@/shared/ui/PageLoader';
 import styles from './styles.module.scss';
 
 export default function HostContractDetailPage(props: {
@@ -58,7 +59,7 @@ export default function HostContractDetailPage(props: {
         try {
             const updated = await ContractsService.generate(contract.id);
             setContract(updated);
-            setSuccessMessage('Договор успешно сформирован и проверен. Теперь вы можете направить его нанимателю.');
+            setSuccessMessage('Договор сформирован и проверен. Теперь его можно направить нанимателю.');
         } catch (err) {
             setError(err instanceof Error ? err.message : 'Не удалось сформировать договор');
         } finally {
@@ -79,7 +80,7 @@ export default function HostContractDetailPage(props: {
         try {
             const updated = await ContractsService.sendForSigning(contract.id);
             setContract(updated);
-            setSuccessMessage(`Договор успешно направлен на подписание нанимателю. На email ${contract.tenantEmail} отправлено уведомление со ссылкой.`);
+            setSuccessMessage(`Договор направлен на подписание нанимателю. Уведомление отправлено на ${contract.tenantEmail}.`);
         } catch (err) {
             setError(err instanceof Error ? err.message : 'Не удалось отправить договор на подписание');
         } finally {
@@ -95,7 +96,7 @@ export default function HostContractDetailPage(props: {
         try {
             const updated = await ContractsService.activate(contract.id);
             setContract(updated);
-            setSuccessMessage('Заселение подтверждено! Договор найма перешёл в статус "Действует".');
+            setSuccessMessage('Заселение подтверждено. Договор перешёл в статус «Действует».');
         } catch (err) {
             setError(err instanceof Error ? err.message : 'Не удалось активировать договор');
         } finally {
@@ -114,7 +115,7 @@ export default function HostContractDetailPage(props: {
         try {
             const updated = await ContractsService.terminate(contract.id, 'host', reason.trim());
             setContract(updated);
-            setSuccessMessage('Договор найма досрочно расторгнут. Доступы и цифровые ключи аннулированы.');
+            setSuccessMessage('Договор досрочно расторгнут. Цифровые ключи аннулированы.');
         } catch (err) {
             setError(err instanceof Error ? err.message : 'Не удалось расторгнуть договор');
         } finally {
@@ -125,10 +126,7 @@ export default function HostContractDetailPage(props: {
     if (loading) {
         return (
             <div className={styles.pageContainer}>
-                <div className={styles.loadingBox}>
-                    <div className={styles.spinner} />
-                    <span>Загрузка данных договора найма...</span>
-                </div>
+                <PageLoader label="Загрузка данных договора..." />
             </div>
         );
     }
@@ -136,11 +134,11 @@ export default function HostContractDetailPage(props: {
     if (error && !contract) {
         return (
             <div className={styles.pageContainer}>
-                <Link href="/host/invitations" className={styles.backLink}>
-                    ← К списку приглашений
-                </Link>
-                <div className={styles.alertError}>
-                    <span>{error}</span>
+                <div className={styles.emptyCard}>
+                    <p className={styles.emptyText}>{error}</p>
+                    <Link href="/host/invitations" className={styles.secondaryBtn}>
+                        К списку приглашений
+                    </Link>
                 </div>
             </div>
         );
@@ -149,11 +147,11 @@ export default function HostContractDetailPage(props: {
     if (!contract) {
         return (
             <div className={styles.pageContainer}>
-                <Link href="/host/invitations" className={styles.backLink}>
-                    ← К списку приглашений
-                </Link>
-                <div style={{ padding: '2rem 0', color: '#64748b' }}>
-                    Договор не найден или у вас нет прав на его просмотр.
+                <div className={styles.emptyCard}>
+                    <p className={styles.emptyText}>Договор не найден или у вас нет прав на его просмотр.</p>
+                    <Link href="/host/invitations" className={styles.secondaryBtn}>
+                        К списку приглашений
+                    </Link>
                 </div>
             </div>
         );
@@ -176,19 +174,25 @@ export default function HostContractDetailPage(props: {
     let badgeClass = styles.statusDraft;
     if (contract.status === 'generated') badgeClass = styles.statusGenerated;
     else if (contract.status === 'pending_signatures') badgeClass = styles.statusSent;
-    else if (contract.status === 'fully_signed' || contract.status === 'signed_by_host' || contract.status === 'signed_by_tenant') badgeClass = styles.statusSigned;
-    else if (contract.status === 'active') badgeClass = styles.statusSigned;
+    else if (contract.status === 'fully_signed' || contract.status === 'signed_by_host' || contract.status === 'signed_by_tenant' || contract.status === 'active') badgeClass = styles.statusSigned;
     else if (contract.status === 'completed') badgeClass = styles.statusDraft;
     else if (contract.status === 'declined' || contract.status === 'cancelled' || contract.status === 'terminated') badgeClass = styles.statusDeclined;
+
+    const inspectionPhotosCount = contract.inspectionData
+        ? (contract.inspectionData.roomsPhotos || []).reduce((s, r) => s + (r.photoUrls?.length || 0), 0) +
+          (contract.inspectionData.defects || []).reduce((s, d) => s + (d.photoUrls?.length || 0), 0) +
+          (contract.inspectionData.metersData?.photoUrls?.length || 0)
+        : 0;
+
+    const checkoutPhotosCount = contract.checkoutData
+        ? (contract.checkoutData.roomsPhotos || []).reduce((s, r) => s + (r.photoUrls?.length || 0), 0) +
+          (contract.checkoutData.metersData?.photoUrls?.length || 0)
+        : 0;
 
     return (
         <div className={styles.pageContainer}>
             {/* Панель управления и действий (скрывается при печати) */}
             <div className={styles.topBar}>
-                <Link href={backUrl} className={styles.backLink}>
-                    ← К карточке приглашения #{contract.invitationId?.slice(0, 8) || ''}
-                </Link>
-
                 <div className={styles.headerRow}>
                     <div className={styles.titleBlock}>
                         <h1 className={styles.title}>
@@ -199,7 +203,10 @@ export default function HostContractDetailPage(props: {
                         </span>
                     </div>
 
-                    <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                    <div className={styles.headerActions}>
+                        <Link href={backUrl} className={styles.secondaryBtn}>
+                            К приглашению
+                        </Link>
                         <button
                             type="button"
                             onClick={handlePrint}
@@ -239,7 +246,7 @@ export default function HostContractDetailPage(props: {
                             disabled={actionLoading}
                             className={styles.secondaryBtn}
                         >
-                            {actionLoading ? 'Отправка...' : 'Отправить на подписание Нанимателю →'}
+                            {actionLoading ? 'Отправка...' : 'Отправить на подписание'}
                         </button>
                     )}
 
@@ -249,7 +256,7 @@ export default function HostContractDetailPage(props: {
                             onClick={() => setIsSignModalOpen(true)}
                             className={styles.primaryBtn}
                         >
-                            Подписать договор (ПЭП) →
+                            Подписать договор (ПЭП)
                         </button>
                     )}
 
@@ -259,9 +266,8 @@ export default function HostContractDetailPage(props: {
                             onClick={handleActivate}
                             disabled={actionLoading}
                             className={styles.primaryBtn}
-                            style={{ background: '#047857', borderColor: '#047857' }}
                         >
-                            {actionLoading ? 'Активация...' : 'Подтвердить заселение (Активировать) →'}
+                            {actionLoading ? 'Активация...' : 'Подтвердить заселение'}
                         </button>
                     )}
 
@@ -271,9 +277,8 @@ export default function HostContractDetailPage(props: {
                             onClick={() => setIsCheckoutModalOpen(true)}
                             disabled={actionLoading}
                             className={styles.primaryBtn}
-                            style={{ background: '#2563eb', borderColor: '#2563eb' }}
                         >
-                            📦 Проверить выселение гостя →
+                            Проверить выселение гостя
                         </button>
                     )}
 
@@ -284,7 +289,7 @@ export default function HostContractDetailPage(props: {
                             disabled={actionLoading}
                             className={styles.secondaryBtn}
                         >
-                            Завершить наем (Выезд)
+                            Завершить наем
                         </button>
                     )}
 
@@ -308,7 +313,7 @@ export default function HostContractDetailPage(props: {
                             }}
                             className={styles.dangerBtn}
                         >
-                            Отозвать предложение / отказать
+                            Отозвать предложение
                         </button>
                     )}
 
@@ -327,34 +332,20 @@ export default function HostContractDetailPage(props: {
                 </div>
 
                 {contract.arrivalData && (
-                    <div
-                        style={{
-                            marginTop: '0.75rem',
-                            padding: '0.875rem 1.25rem',
-                            background: '#ecfdf5',
-                            border: '1px solid #a7f3d0',
-                            borderRadius: '0.75rem',
-                            color: '#065f46',
-                            display: 'flex',
-                            flexDirection: 'column',
-                            gap: '0.375rem',
-                        }}
-                    >
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontWeight: 600 }}>
-                            <span style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                                📍 Гость подтвердил прибытие по адресу
-                            </span>
-                            <span style={{ fontSize: '0.8125rem', color: '#047857' }}>
+                    <div className={styles.stageCard}>
+                        <div className={styles.stageCardHeader}>
+                            <span className={styles.stageCardTitle}>Гость подтвердил прибытие по адресу</span>
+                            <span className={styles.stageCardDate}>
                                 {new Date(contract.arrivalData.arrivedAt).toLocaleString('ru-RU')}
                             </span>
                         </div>
                         {contract.arrivalData.note && (
-                            <div style={{ fontSize: '0.875rem', color: '#047857' }}>
+                            <div className={styles.stageCardText}>
                                 Сообщение от нанимателя: «{contract.arrivalData.note}»
                             </div>
                         )}
                         {contract.arrivalData.coordinates && (
-                            <div style={{ fontSize: '0.8125rem', color: '#059669' }}>
+                            <div className={styles.stageCardMuted}>
                                 Геопозиция: {contract.arrivalData.coordinates.latitude.toFixed(5)},{' '}
                                 {contract.arrivalData.coordinates.longitude.toFixed(5)}
                                 {contract.arrivalData.coordinates.accuracy
@@ -366,45 +357,26 @@ export default function HostContractDetailPage(props: {
                 )}
 
                 {contract.inspectionData && (
-                    <div
-                        style={{
-                            marginTop: '0.75rem',
-                            padding: '1rem 1.25rem',
-                            background: '#f8fafc',
-                            border: '1px solid #cbd5e1',
-                            borderRadius: '0.75rem',
-                            display: 'flex',
-                            flexDirection: 'column',
-                            gap: '0.625rem',
-                        }}
-                    >
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontWeight: 600 }}>
-                            <span style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#0f172a' }}>
-                                📸 Акт фотофиксации объекта при заезде
-                            </span>
-                            <span style={{ fontSize: '0.8125rem', color: '#64748b' }}>
+                    <div className={styles.stageCard}>
+                        <div className={styles.stageCardHeader}>
+                            <span className={styles.stageCardTitle}>Акт фотофиксации при заезде</span>
+                            <span className={styles.stageCardDate}>
                                 {new Date(contract.inspectionData.inspectedAt).toLocaleString('ru-RU')}
                             </span>
                         </div>
 
-                        <div style={{ fontSize: '0.875rem', color: '#334155', display: 'flex', gap: '1.25rem', flexWrap: 'wrap' }}>
+                        <div className={styles.stageMetaRow}>
                             <div>
-                                <strong>Фотоматериалов:</strong>{' '}
-                                {(contract.inspectionData.roomsPhotos || []).reduce((s, r) => s + (r.photoUrls?.length || 0), 0) +
-                                    (contract.inspectionData.defects || []).reduce((s, d) => s + (d.photoUrls?.length || 0), 0) +
-                                    (contract.inspectionData.metersData?.photoUrls?.length || 0)}{' '}
-                                фото
+                                <strong>Фотоматериалов:</strong> {inspectionPhotosCount} фото
                             </div>
                             <div>
-                                <strong>Замечания / дефекты:</strong>{' '}
+                                <strong>Замечания:</strong>{' '}
                                 {contract.inspectionData.defects?.length ? (
-                                    <span style={{ color: '#b91c1c', fontWeight: 600 }}>
+                                    <span className={styles.toneDanger}>
                                         {contract.inspectionData.defects.length} дефект(ов)
                                     </span>
                                 ) : (
-                                    <span style={{ color: '#15803d', fontWeight: 600 }}>
-                                        Замечаний нет
-                                    </span>
+                                    <span className={styles.toneSuccess}>Замечаний нет</span>
                                 )}
                             </div>
                             {contract.inspectionData.metersData && (
@@ -420,7 +392,7 @@ export default function HostContractDetailPage(props: {
                         </div>
 
                         {contract.inspectionData.generalComment && (
-                            <div style={{ fontSize: '0.8125rem', color: '#64748b' }}>
+                            <div className={styles.stageCardMuted}>
                                 Комментарий гостя: «{contract.inspectionData.generalComment}»
                             </div>
                         )}
@@ -428,47 +400,30 @@ export default function HostContractDetailPage(props: {
                 )}
 
                 {contract.checkoutData && (
-                    <div
-                        style={{
-                            marginTop: '0.75rem',
-                            padding: '1rem 1.25rem',
-                            background: contract.checkoutData.status === 'submitted' ? '#eff6ff' : '#f0fdf4',
-                            border: contract.checkoutData.status === 'submitted' ? '2px solid #3b82f6' : '1px solid #bbf7d0',
-                            borderRadius: '0.75rem',
-                            display: 'flex',
-                            flexDirection: 'column',
-                            gap: '0.625rem',
-                        }}
-                    >
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
-                            <span style={{ fontWeight: 700, color: contract.checkoutData.status === 'submitted' ? '#1d4ed8' : '#166534', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                                <span>{contract.checkoutData.status === 'submitted' ? '📦' : '✓'}</span>
-                                <span>
-                                    {contract.checkoutData.status === 'submitted'
-                                        ? 'Гость отправил отчет о выселении'
-                                        : 'Выселение подтверждено наймодателем онлайн'}
-                                </span>
+                    <div className={`${styles.stageCard} ${contract.checkoutData.status === 'submitted' ? styles.stageCardHighlight : ''}`}>
+                        <div className={styles.stageCardHeader}>
+                            <span className={styles.stageCardTitle}>
+                                {contract.checkoutData.status === 'submitted'
+                                    ? 'Гость отправил отчёт о выселении'
+                                    : 'Выселение подтверждено наймодателем'}
                             </span>
-                            <span style={{ fontSize: '0.8125rem', color: '#64748b' }}>
+                            <span className={styles.stageCardDate}>
                                 {new Date(contract.checkoutData.submittedAt).toLocaleString('ru-RU')}
                             </span>
                         </div>
 
-                        <div style={{ fontSize: '0.875rem', color: '#334155', display: 'flex', gap: '1.25rem', flexWrap: 'wrap' }}>
+                        <div className={styles.stageMetaRow}>
                             <div>
                                 <strong>Ключи:</strong> {contract.checkoutData.keysReturnMethod}
                                 {contract.checkoutData.keysReturnNote ? ` (${contract.checkoutData.keysReturnNote})` : ''}
                             </div>
                             <div>
-                                <strong>Фото выезда:</strong>{' '}
-                                {(contract.checkoutData.roomsPhotos || []).reduce((s, r) => s + (r.photoUrls?.length || 0), 0) +
-                                    (contract.checkoutData.metersData?.photoUrls?.length || 0)}{' '}
-                                фото
+                                <strong>Фото выезда:</strong> {checkoutPhotosCount} фото
                             </div>
                             {contract.checkoutData.status === 'confirmed' && (
                                 <div>
                                     <strong>Возврат залога:</strong>{' '}
-                                    <span style={{ color: '#166534', fontWeight: 600 }}>
+                                    <span className={styles.toneSuccess}>
                                         {contract.checkoutData.depositRefundAmount?.toLocaleString('ru-RU') || 0} ₽
                                     </span>
                                 </div>
@@ -476,14 +431,13 @@ export default function HostContractDetailPage(props: {
                         </div>
 
                         {contract.checkoutData.status === 'submitted' && (
-                            <div style={{ marginTop: '0.5rem' }}>
+                            <div className={styles.stageCardAction}>
                                 <button
                                     type="button"
                                     onClick={() => setIsCheckoutModalOpen(true)}
                                     className={styles.primaryBtn}
-                                    style={{ margin: 0, padding: '0.5rem 1rem', fontSize: '0.875rem', background: '#2563eb' }}
                                 >
-                                    🔎 Проверить фото, счётчики и подтвердить выселение
+                                    Проверить фото, счётчики и подтвердить выселение
                                 </button>
                             </div>
                         )}
@@ -492,14 +446,14 @@ export default function HostContractDetailPage(props: {
 
                 {contract.status === 'active' && (
                     <div className={styles.alertSuccess}>
-                        ✓ Договор найма действует. Заселение подтверждено, период проживания открыт.
+                        Договор найма действует. Заселение подтверждено, период проживания открыт.
                     </div>
                 )}
 
                 {contract.status === 'completed' && (
-                    <div className={styles.alertSuccess} style={{ background: '#f8fafc', borderColor: '#cbd5e1', color: '#334155' }}>
-                        🏁 Договор найма успешно завершён. Наниматель выехал, взаиморасчеты и возврат залога зафиксированы.
-                        {contract.completionData?.note && ` (Примечание: ${contract.completionData.note})`}
+                    <div className={styles.alertNeutral}>
+                        Договор найма завершён. Наниматель выехал, взаиморасчёты и возврат залога зафиксированы.
+                        {contract.completionData?.note && ` Примечание: ${contract.completionData.note}`}
                     </div>
                 )}
 
@@ -532,7 +486,7 @@ export default function HostContractDetailPage(props: {
                     </div>
                 )}
 
-                {/* Управление цифровым доступом и ключами (Epic 8, §4.3 диплома) */}
+                {/* Управление цифровым доступом и ключами */}
                 {(contract.status === 'fully_signed' || contract.status === 'active' || contract.status === 'completed') && (
                     <HostAccessControlWidget
                         contract={contract}
@@ -553,7 +507,7 @@ export default function HostContractDetailPage(props: {
                     role="host"
                     onSuccess={(updated) => {
                         setContract(updated);
-                        setSuccessMessage('Договор успешно подписан вашей простой электронной подписью (ПЭП)!');
+                        setSuccessMessage('Договор подписан простой электронной подписью (ПЭП).');
                     }}
                 />
             )}
@@ -571,12 +525,13 @@ export default function HostContractDetailPage(props: {
                         setIsCancelModalOpen(false);
                         setSuccessMessage(
                             cancelActionType === 'decline'
-                                ? 'Предложение успешно отозвано / отказ от подписания зафиксирован.'
-                                : 'Заселение успешно отменено. Цифровые ключи и доступы отозваны.'
+                                ? 'Предложение отозвано, отказ от подписания зафиксирован.'
+                                : 'Заселение отменено. Цифровые ключи и доступы отозваны.'
                         );
                     }}
                 />
             )}
+
             {/* Модальное окно завершения найма */}
             {contract && (
                 <ContractCompleteModal
@@ -586,10 +541,11 @@ export default function HostContractDetailPage(props: {
                     onSuccess={(updated) => {
                         setContract(updated);
                         setIsCompleteModalOpen(false);
-                        setSuccessMessage('Договор найма успешно завершён. Доступы аннулированы.');
+                        setSuccessMessage('Договор найма завершён. Доступы аннулированы.');
                     }}
                 />
             )}
+
             {/* Модальное окно проверки онлайн-выселения */}
             {contract && contract.checkoutData && (
                 <HostCheckoutModal
@@ -599,7 +555,7 @@ export default function HostContractDetailPage(props: {
                     onSuccess={(updated) => {
                         setContract(updated);
                         setIsCheckoutModalOpen(false);
-                        setSuccessMessage('Выселение успешно подтверждено! Договор найма завершён, залог зафиксирован к возврату.');
+                        setSuccessMessage('Выселение подтверждено. Договор завершён, залог зафиксирован к возврату.');
                     }}
                 />
             )}

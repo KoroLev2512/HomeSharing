@@ -138,8 +138,18 @@ export const NavigationBar = (): React.JSX.Element => {
         if (isHostActive) {
             return compact([
                 {icon: <NavHomeIcon width={24} height={24} color="#000000" />, name: "Главная", href: "/"},
-                {icon: <HostCabinetIcon width={24} height={24} color="#000000" />, name: "Кабинет арендодателя", href: "/host/listings"},
-                {icon: <NavBookingsIcon width={24} height={24} color="#000000" />, name: "Приглашения", href: "/host/invitations"},
+                {
+                    icon: <HostCabinetIcon width={24} height={24} color="#000000" />,
+                    name: "Кабинет арендодателя",
+                    href: "/host/listings",
+                    children: [
+                        { name: "Мои помещения", href: "/host/listings" },
+                        { name: "Мониторинг проживаний", href: "/host/stays" },
+                        { name: "Заявки на бронирование", href: "/host/bookings" },
+                        { name: "Приглашения", href: "/host/invitations" },
+                        { name: "Договоры найма", href: "/host/contracts" },
+                    ],
+                },
                 {icon: <NavMessagesIcon width={24} height={24} color="#000000" />, name: "Сообщения", href: "/messages"},
                 {icon: <NavNotificationsIcon width={24} height={24} color="#000000" />, name: "Уведомления", href: "/notifications"},
                 session?.user?.isAdmin ? {icon: <AdminPanelIcon width={24} height={24} color="#000000" />, name: "Администрирование", href: "/admin"} : null,

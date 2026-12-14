@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import type { IAccessEvaluationResult, IAccessPolicy } from '@/shared/types/access';
 import styles from './guestAccess.module.scss';
+import { PageLoader } from '@/shared/ui/PageLoader';
 
 function formatDateTime(iso: string): string {
     try {
@@ -222,10 +223,7 @@ export function GuestAccessPage({ bookingId }: { bookingId: string }) {
                 {error && <div className={styles.errorBanner}>{error}</div>}
 
                 {loading && !evaluation && (
-                    <div className={styles.loadingBox}>
-                        <div className={styles.spinner} />
-                        <p>Проверка статуса готовности цифрового доступа…</p>
-                    </div>
+                    <PageLoader label="Проверка статуса готовности цифрового доступа..." compact />
                 )}
 
                 {evaluation && (

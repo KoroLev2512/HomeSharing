@@ -8,6 +8,7 @@ import { CONTRACT_STATUS_LABELS, type IContract } from '@/shared/types/contract'
 import { ContractDocumentView } from '@/widgets/Contract/ContractDocumentView';
 import { ContractSignModal } from '@/widgets/Contract/ContractSignModal';
 import { ContractCancelModal } from '@/widgets/Contract/ContractCancelModal';
+import { PageLoader } from '@/shared/ui/PageLoader';
 import styles from './styles.module.scss';
 
 function GuestContractContent({ id }: { id: string }) {
@@ -46,10 +47,7 @@ function GuestContractContent({ id }: { id: string }) {
     if (loading) {
         return (
             <div className={styles.pageContainer}>
-                <div className={styles.loadingBox}>
-                    <div className={styles.spinner} />
-                    <span>Загрузка данных договора найма...</span>
-                </div>
+                <PageLoader label="Загрузка данных договора найма..." />
             </div>
         );
     }
@@ -369,10 +367,7 @@ export default function GuestContractDetailPage(props: {
         <Suspense
             fallback={
                 <div className={styles.pageContainer}>
-                    <div className={styles.loadingBox}>
-                        <div className={styles.spinner} />
-                        <span>Загрузка...</span>
-                    </div>
+                    <PageLoader label="Загрузка..." />
                 </div>
             }
         >

@@ -9,6 +9,7 @@ import {
     type IContract,
 } from '@/shared/types/contract';
 import styles from './contracts.module.scss';
+import { PageLoader } from '@/shared/ui/PageLoader';
 
 type TabKey = 'all' | 'action_needed' | 'active' | 'completed' | 'archived';
 
@@ -109,6 +110,20 @@ export default function HostContractsDashboardPage() {
 
     return (
         <div className={styles.pageContainer}>
+            {/* Фильтры по статусам */}
+            <div className={styles.tabsRow}>
+                {TABS.map((tab) => (
+                    <button
+                        key={tab.key}
+                        type="button"
+                        onClick={() => setActiveTab(tab.key)}
+                        className={`${styles.tabBtn} ${activeTab === tab.key ? styles.activeTab : ''}`}
+                    >
+                        {tab.label}
+                    </button>
+                ))}
+            </div>
+
             {/* Заголовок страницы */}
             <div className={styles.headerSection}>
                 <div className={styles.titleArea}>
@@ -119,7 +134,7 @@ export default function HostContractsDashboardPage() {
                 </div>
                 <div className={styles.headerActions}>
                     <Link href="/host/invitations" className={styles.primaryLinkBtn}>
-                        + Новое приглашение жильца
+                        Новое приглашение
                     </Link>
                 </div>
             </div>
@@ -150,21 +165,8 @@ export default function HostContractsDashboardPage() {
                 </div>
             </div>
 
-            {/* Фильтры и строка поиска */}
+            {/* Строка поиска */}
             <div className={styles.controlsBar}>
-                <div className={styles.tabsRow}>
-                    {TABS.map((tab) => (
-                        <button
-                            key={tab.key}
-                            type="button"
-                            onClick={() => setActiveTab(tab.key)}
-                            className={`${styles.tabBtn} ${activeTab === tab.key ? styles.activeTab : ''}`}
-                        >
-                            {tab.label}
-                        </button>
-                    ))}
-                </div>
-
                 <div className={styles.searchRow}>
                     <input
                         type="text"
@@ -187,13 +189,9 @@ export default function HostContractsDashboardPage() {
 
             {/* Состояния загрузки и ошибок */}
             {loading ? (
-                <div className={styles.loadingBox}>
-                    <div className={styles.spinner} />
-                    <span>Загрузка договоров найма...</span>
-                </div>
+                <PageLoader label="Загрузка договоров найма..." compact />
             ) : error ? (
                 <div className={styles.emptyState}>
-                    <span style={{ fontSize: '2rem' }}>⚠️</span>
                     <h3 className={styles.emptyTitle}>Ошибка загрузки реестра</h3>
                     <p className={styles.emptySubtitle}>{error}</p>
                     <button type="button" onClick={loadContracts} className={styles.secondaryBtn}>
@@ -202,7 +200,6 @@ export default function HostContractsDashboardPage() {
                 </div>
             ) : filteredContracts.length === 0 ? (
                 <div className={styles.emptyState}>
-                    <span style={{ fontSize: '2.5rem' }}>📄</span>
                     <h3 className={styles.emptyTitle}>
                         {searchQuery ? 'Ничего не найдено' : 'Договоры найма не найдены'}
                     </h3>
@@ -287,10 +284,10 @@ export default function HostContractsDashboardPage() {
 
                                 <div className={styles.signaturesRow}>
                                     <span className={`${styles.sigPill} ${contract.hostSignature ? styles.signed : styles.waiting}`}>
-                                        {contract.hostSignature ? '✓ Наймодатель подписал (ПЭП)' : '⏳ Ожидает подписи Наймодателя'}
+                                        {contract.hostSignature ? 'Наймодатель подписал (ПЭП)' : 'Ожидает подписи Наймодателя'}
                                     </span>
                                     <span className={`${styles.sigPill} ${contract.tenantSignature ? styles.signed : styles.waiting}`}>
-                                        {contract.tenantSignature ? '✓ Наниматель подписал (ПЭП)' : '⏳ Ожидает подписи Нанимателя'}
+                                        {contract.tenantSignature ? 'Наниматель подписал (ПЭП)' : 'Ожидает подписи Нанимателя'}
                                     </span>
                                 </div>
 
@@ -308,9 +305,8 @@ export default function HostContractsDashboardPage() {
                                         <Link
                                             href={`/host/contracts/${contract.id}`}
                                             className={styles.viewBtn}
-                                            style={{ background: '#047857' }}
                                         >
-                                            Подписать (ПЭП) →
+                                            Подписать (ПЭП)
                                         </Link>
                                     )}
 
@@ -318,7 +314,7 @@ export default function HostContractsDashboardPage() {
                                         href={`/host/contracts/${contract.id}`}
                                         className={styles.viewBtn}
                                     >
-                                        Открыть договор →
+                                        Открыть договор
                                     </Link>
                                 </div>
                             </div>

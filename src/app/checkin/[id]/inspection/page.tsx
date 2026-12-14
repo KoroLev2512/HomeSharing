@@ -12,6 +12,7 @@ import type {
     IInspectionMeters,
 } from '@/shared/types/contract';
 import styles from './inspection.module.scss';
+import { PageLoader } from '@/shared/ui/PageLoader';
 
 const DEFAULT_ROOMS = ['Прихожая', 'Кухня', 'Гостиная / Спальня', 'Санузел'];
 
@@ -238,10 +239,7 @@ export default function CheckinInspectionPage(props: {
     if (loading) {
         return (
             <div className={styles.pageContainer}>
-                <div className={styles.loadingBox}>
-                    <div className={styles.spinner} />
-                    <span>Загрузка формы фотофиксации состояния объекта...</span>
-                </div>
+                <PageLoader label="Загрузка формы фотофиксации состояния объекта..." />
             </div>
         );
     }

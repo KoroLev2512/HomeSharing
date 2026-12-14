@@ -224,35 +224,43 @@
 
 .statusTabs {
   display: flex;
-  gap: 0.5rem;
-  overflow-x: auto;
-  padding-bottom: 0.25rem;
-  margin-bottom: 0.5rem;
-  border-bottom: 1px solid #ebebeb;
+  gap: 0.625rem;
+  align-items: center;
+  flex-wrap: wrap;
 }
 
 .statusTab {
-  padding: 0.4rem 0.85rem;
-  border: none;
-  background: transparent;
-  color: #6b6b6b;
+  height: 2.5rem;
+  padding: 0 1.125rem;
+  border-radius: 0.625rem;
   font-size: 0.875rem;
+  color: #1a1a1a;
   font-weight: 500;
-  border-radius: 0.5rem;
+  display: inline-flex;
+  align-items: center;
+  background: transparent;
+  border: 0.0625rem solid #e2e2e2;
   cursor: pointer;
-  transition: all 0.15s ease;
   white-space: nowrap;
+  transition: background 0.15s ease, border-color 0.15s ease;
 
   &:hover {
+    background: #fafafa;
+    border-color: #d4d4d4;
     color: #000;
-    background: #f7f7f7;
   }
 }
 
 .statusTabActive {
-  color: #000;
-  background: #ebebeb;
-  font-weight: 600;
+  background: #000;
+  color: #fff;
+  border-color: #000;
+
+  &:hover {
+    background: #000;
+    border-color: #000;
+    color: #fff;
+  }
 }
 
 .statusBadge {

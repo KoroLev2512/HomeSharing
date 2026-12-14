@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { ContractsService } from '@/shared/lib/contractsService';
 import { CONTRACT_STATUS_LABELS, type IContract } from '@/shared/types/contract';
 import { ContractForm } from '@/widgets/Contract/ContractForm';
+import { PageLoader } from '@/shared/ui/PageLoader';
 import styles from './styles.module.scss';
 
 function ContractNewContent() {
@@ -19,7 +20,7 @@ function ContractNewContent() {
 
     const initDraft = useCallback(async () => {
         if (!invitationId) {
-            setError('Не указан идентификатор принятого приглашения (invitationId).');
+            setError('Не указан идентификатор принятого приглашения.');
             setLoading(false);
             return;
         }
@@ -47,10 +48,7 @@ function ContractNewContent() {
     if (loading) {
         return (
             <div className={styles.container}>
-                <div className={styles.loadingBox}>
-                    <div className={styles.spinner} />
-                    <span>Подготовка данных и инициализация параметров договора...</span>
-                </div>
+                <PageLoader label="Подготовка параметров договора..." />
             </div>
         );
     }
@@ -58,16 +56,19 @@ function ContractNewContent() {
     if (error || !contract) {
         return (
             <div className={styles.container}>
-                <Link href="/host/invitations" className={styles.backLink}>
-                    ← К списку приглашений
-                </Link>
-                <div className={styles.errorBox}>
-                    <span>{error || 'Не удалось загрузить договор'}</span>
-                    {invitationId && (
-                        <button type="button" className={styles.retryBtn} onClick={() => void initDraft()}>
-                            Повторить попытку
-                        </button>
-                    )}
+                <div className={styles.errorCard}>
+                    <h2 className={styles.errorTitle}>Не удалось открыть оформление договора</h2>
+                    <p className={styles.errorText}>{error || 'Не удалось загрузить договор'}</p>
+                    <div className={styles.errorActions}>
+                        {invitationId && (
+                            <button type="button" className={styles.primaryBtn} onClick={() => void initDraft()}>
+                                Повторить попытку
+                            </button>
+                        )}
+                        <Link href="/host/invitations" className={styles.secondaryBtn}>
+                            К списку приглашений
+                        </Link>
+                    </div>
                 </div>
             </div>
         );
@@ -79,9 +80,11 @@ function ContractNewContent() {
 
     return (
         <div className={styles.container}>
-            <Link href={backUrl} className={styles.backLink}>
-                ← К приглашению #{contract.invitationId?.slice(0, 8) || ''}
-            </Link>
+            <div className={styles.topRow}>
+                <Link href={backUrl} className={styles.secondaryBtn}>
+                    К приглашению #{contract.invitationId?.slice(0, 8) || ''}
+                </Link>
+            </div>
 
             <header className={styles.header}>
                 <div className={styles.titleCol}>
@@ -94,7 +97,7 @@ function ContractNewContent() {
                         </span>
                     </div>
                     <p className={styles.subtitle}>
-                        Заполните и проверьте параметры договора найма жилого помещения перед генерацией печатной формы
+                        Проверьте и заполните параметры договора найма перед формированием печатной формы
                     </p>
                 </div>
             </header>
@@ -110,8 +113,8 @@ function ContractNewContent() {
                 </div>
                 {contract.invitationId && (
                     <div className={styles.metaItem}>
-                        <Link href={`/host/invitations/${contract.invitationId}`} className={styles.backLink}>
-                            Карточка приглашения ↗
+                        <Link href={`/host/invitations/${contract.invitationId}`} className={styles.metaLink}>
+                            Карточка приглашения
                         </Link>
                     </div>
                 )}
@@ -123,7 +126,6 @@ function ContractNewContent() {
                     setContract(updated);
                 }}
                 onNext={(updated) => {
-                    // Переход к следующему этапу (Этап 2: Генерация и предпросмотр печатной формы договора)
                     router.push(`/host/contracts/${updated.id}`);
                 }}
             />
@@ -136,10 +138,7 @@ export default function HostContractNewPage() {
         <Suspense
             fallback={
                 <div className={styles.container}>
-                    <div className={styles.loadingBox}>
-                        <div className={styles.spinner} />
-                        <span>Загрузка...</span>
-                    </div>
+                    <PageLoader label="Загрузка..." />
                 </div>
             }
         >

@@ -10,6 +10,7 @@ import {
     STAY_STAGE_TONES,
 } from '@/shared/types/stay';
 import styles from './hostStays.module.scss';
+import { PageLoader } from '@/shared/ui/PageLoader';
 
 const TABS: { key: IHostStayFilter; label: string }[] = [
     { key: 'all', label: 'Все проживания' },
@@ -113,6 +114,20 @@ export function HostStaysDashboard() {
 
     return (
         <div className={styles.pageContainer}>
+            {/* Фильтры по статусам */}
+            <div className={styles.tabsRow}>
+                {TABS.map((tab) => (
+                    <button
+                        key={tab.key}
+                        type="button"
+                        onClick={() => setActiveTab(tab.key)}
+                        className={`${styles.tabBtn} ${activeTab === tab.key ? styles.activeTab : ''}`}
+                    >
+                        {tab.label}
+                    </button>
+                ))}
+            </div>
+
             {/* Заголовок страницы */}
             <div className={styles.headerSection}>
                 <div className={styles.titleArea}>
@@ -123,10 +138,10 @@ export function HostStaysDashboard() {
                 </div>
                 <div className={styles.headerActions}>
                     <button type="button" onClick={loadStays} className={styles.refreshBtn}>
-                        🔄 Обновить
+                        Обновить
                     </button>
                     <Link href="/host/invitations" className={styles.primaryLinkBtn}>
-                        + Пригласить жильца
+                        Пригласить жильца
                     </Link>
                 </div>
             </div>
@@ -154,28 +169,15 @@ export function HostStaysDashboard() {
                 </div>
                 <div className={styles.metricCard}>
                     <span className={styles.metricLabel}>Предстоящие заезды</span>
-                    <span className={styles.metricValue} style={{ color: '#2563eb' }}>
+                    <span className={styles.metricValue}>
                         {metrics.upcoming}
                     </span>
                     <span className={styles.metricSub}>Готовятся к заселению</span>
                 </div>
             </div>
 
-            {/* Фильтры и поиск */}
+            {/* Поиск */}
             <div className={styles.controlsBar}>
-                <div className={styles.tabsRow}>
-                    {TABS.map((tab) => (
-                        <button
-                            key={tab.key}
-                            type="button"
-                            onClick={() => setActiveTab(tab.key)}
-                            className={`${styles.tabBtn} ${activeTab === tab.key ? styles.activeTab : ''}`}
-                        >
-                            {tab.label}
-                        </button>
-                    ))}
-                </div>
-
                 <div className={styles.searchRow}>
                     <input
                         type="text"
@@ -198,13 +200,9 @@ export function HostStaysDashboard() {
 
             {/* Контент: Состояния */}
             {loading ? (
-                <div className={styles.loadingBox}>
-                    <div className={styles.spinner} />
-                    <span>Загрузка данных мониторинга проживаний...</span>
-                </div>
+                <PageLoader label="Загрузка данных мониторинга проживаний..." compact />
             ) : error ? (
                 <div className={styles.emptyState}>
-                    <span style={{ fontSize: '2rem' }}>⚠️</span>
                     <h3 className={styles.emptyTitle}>Ошибка мониторинга</h3>
                     <p className={styles.emptySubtitle}>{error}</p>
                     <button type="button" onClick={loadStays} className={styles.primaryLinkBtn}>
@@ -213,7 +211,6 @@ export function HostStaysDashboard() {
                 </div>
             ) : filteredStays.length === 0 ? (
                 <div className={styles.emptyState}>
-                    <span style={{ fontSize: '2.5rem' }}>🏠</span>
                     <h3 className={styles.emptyTitle}>
                         {searchQuery ? 'Ничего не найдено' : 'Нет активных проживаний по данному фильтру'}
                     </h3>
@@ -252,17 +249,17 @@ export function HostStaysDashboard() {
                                                 {stay.listing.title || 'Помещение в аренду'}
                                             </Link>
                                             <span className={styles.propertyAddress}>
-                                                📍 {stay.listing.city ? `${stay.listing.city}, ` : ''}{stay.listing.address}
+                                                {stay.listing.city ? `${stay.listing.city}, ` : ''}{stay.listing.address}
                                             </span>
                                             <span className={styles.contractBadge}>
-                                                📄 Договор №{stay.contractNumber || stay.contractId.slice(0, 8)}
+                                                Договор №{stay.contractNumber || stay.contractId.slice(0, 8)}
                                             </span>
                                         </div>
                                     </div>
 
                                     <div className={styles.statusArea}>
                                         <span className={`${styles.stageBadge} ${getStageToneClass(stay.progress.currentStage)}`}>
-                                            ● {stageLabel}
+                                            {stageLabel}
                                         </span>
                                         <span style={{ fontSize: '0.8rem', color: '#64748b' }}>
                                             Аренда: <strong>{stay.price.toLocaleString('ru-RU')} ₽</strong>
@@ -310,11 +307,11 @@ export function HostStaysDashboard() {
                                         <span className={styles.infoValue}>{stay.tenant.name || 'Гость'}</span>
                                         <span className={styles.infoSub}>
                                             {stay.tenant.phone ? (
-                                                <a href={`tel:${stay.tenant.phone}`} style={{ color: '#2563eb', textDecoration: 'none' }}>
-                                                    📞 {stay.tenant.phone}
+                                                <a href={`tel:${stay.tenant.phone}`} style={{ color: '#000', textDecoration: 'none' }}>
+                                                    {stay.tenant.phone}
                                                 </a>
                                             ) : (
-                                                '📞 Телефон не указан'
+                                                'Телефон не указан'
                                             )}
                                         </span>
                                     </div>
@@ -323,11 +320,11 @@ export function HostStaysDashboard() {
                                         <span className={styles.infoLabel}>Электронная почта</span>
                                         <span className={styles.infoValue}>
                                             {stay.tenant.email ? (
-                                                <a href={`mailto:${stay.tenant.email}`} style={{ color: '#2563eb', textDecoration: 'none' }}>
-                                                    ✉️ {stay.tenant.email}
+                                                <a href={`mailto:${stay.tenant.email}`} style={{ color: '#000', textDecoration: 'none' }}>
+                                                    {stay.tenant.email}
                                                 </a>
                                             ) : (
-                                                '✉️ Email не указан'
+                                                'Email не указан'
                                             )}
                                         </span>
                                         <span className={styles.infoSub}>Для уведомлений и отчетов</span>
@@ -346,26 +343,26 @@ export function HostStaysDashboard() {
 
                                 {/* Чекпоинты жизненного цикла */}
                                 <div className={styles.checkpointsSection}>
-                                    <span className={styles.checkpointsTitle}>Сквозные чекпоинты пребывания:</span>
+                                    <span className={styles.checkpointsTitle}>Этапы пребывания:</span>
                                     <div className={styles.checkpointsGrid}>
                                         <span className={`${styles.checkpointPill} ${stay.indicators.contractSigned ? styles.checkpointDone : styles.checkpointPending}`}>
-                                            {stay.indicators.contractSigned ? '✓ Договор подписан (ПЭП)' : '⏳ Договор не подписан'}
+                                            {stay.indicators.contractSigned ? 'Договор подписан (ПЭП)' : 'Договор не подписан'}
                                         </span>
 
                                         <span className={`${styles.checkpointPill} ${stay.indicators.arrivalConfirmed ? styles.checkpointDone : styles.checkpointPending}`}>
                                             {stay.indicators.arrivalConfirmed
-                                                ? `✓ Прибыл ${formatDate(stay.indicators.arrivedAt)} ${formatTime(stay.indicators.arrivedAt)}`
-                                                : '⏳ Прибытие ожидается'}
+                                                ? `Прибыл ${formatDate(stay.indicators.arrivedAt)} ${formatTime(stay.indicators.arrivedAt)}`
+                                                : 'Прибытие ожидается'}
                                         </span>
 
                                         <span className={`${styles.checkpointPill} ${stay.indicators.inspectionCompleted ? styles.checkpointDone : styles.checkpointPending}`}>
                                             {stay.indicators.inspectionCompleted
-                                                ? `✓ Чек-ин инспекция завершена ${formatDate(stay.indicators.inspectedAt)}`
-                                                : '⏳ Инспекция не пройдена'}
+                                                ? `Инспекция завершена ${formatDate(stay.indicators.inspectedAt)}`
+                                                : 'Инспекция не пройдена'}
                                         </span>
 
                                         <span className={`${styles.checkpointPill} ${stay.indicators.accessGranted ? styles.checkpointDone : styles.checkpointPending}`}>
-                                            {stay.indicators.accessGranted ? '✓ IoT-ключи активны' : '🔒 Доступ заблокирован'}
+                                            {stay.indicators.accessGranted ? 'IoT-ключи активны' : 'Доступ заблокирован'}
                                         </span>
 
                                         <span className={`${styles.checkpointPill} ${
@@ -376,10 +373,10 @@ export function HostStaysDashboard() {
                                                 : styles.checkpointPending
                                         }`}>
                                             {stay.indicators.checkoutConfirmed
-                                                ? '✓ Выселение подтверждено'
+                                                ? 'Выселение подтверждено'
                                                 : stay.indicators.checkoutReportSubmitted
-                                                ? `📦 Отчет о выезде сдан ${formatDate(stay.indicators.submittedAt)}`
-                                                : '⏳ Выселение не начато'}
+                                                ? `Отчёт о выезде сдан ${formatDate(stay.indicators.submittedAt)}`
+                                                : 'Выселение не начато'}
                                         </span>
                                     </div>
                                 </div>
@@ -391,7 +388,7 @@ export function HostStaysDashboard() {
                                             href={`/host/contracts/${stay.contractId}`}
                                             className={styles.actionBtnWarning}
                                         >
-                                            📦 Проверить отчет выселения и залог →
+                                            Проверить отчёт и залог
                                         </Link>
                                     )}
 
@@ -399,21 +396,21 @@ export function HostStaysDashboard() {
                                         href={`/bookings/${stay.contractId}/access`}
                                         className={styles.actionBtnSecondary}
                                     >
-                                        🔑 IoT-доступ
+                                        IoT-доступ
                                     </Link>
 
                                     <Link
                                         href={`/host/contracts/${stay.contractId}`}
                                         className={styles.actionBtnSecondary}
                                     >
-                                        📄 Договор
+                                        Договор
                                     </Link>
 
                                     <Link
                                         href={`/messages`}
                                         className={styles.actionBtnPrimary}
                                     >
-                                        💬 Чат с жильцом
+                                        Чат с жильцом
                                     </Link>
                                 </div>
                             </article>

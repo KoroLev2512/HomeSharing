@@ -7,6 +7,7 @@ import { MeService, type UserProfileData } from '@/shared/lib/meService';
 import { InvitationsService } from '@/shared/lib/invitationsService';
 import type { IInvitation } from '@/shared/types/invitation';
 import styles from './styles.module.scss';
+import { PageLoader } from '@/shared/ui/PageLoader';
 
 interface FormState {
     lastName: string;
@@ -334,9 +335,7 @@ function OnboardingGuestContent() {
     if (loading) {
         return (
             <div className={styles.container}>
-                <div style={{ color: 'var(--Grey-600, #545454)', padding: '2rem 0' }}>
-                    Загрузка формы...
-                </div>
+                <PageLoader label="Загрузка формы..." />
             </div>
         );
     }

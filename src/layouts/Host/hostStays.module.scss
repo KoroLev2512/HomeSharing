@@ -42,42 +42,46 @@
 }
 
 .primaryLinkBtn {
+    height: 2.5rem;
+    padding: 0 1.125rem;
+    border-radius: 0.625rem;
+    background: #000;
+    color: #fff;
+    font-size: 0.875rem;
+    font-weight: 500;
     display: inline-flex;
     align-items: center;
-    gap: 0.5rem;
-    padding: 0.65rem 1.25rem;
-    background: #2563eb;
-    color: #ffffff;
-    font-size: 0.875rem;
-    font-weight: 600;
-    border-radius: 0.5rem;
+    justify-content: center;
     text-decoration: none;
-    transition: background 0.15s ease, transform 0.1s ease;
-    box-shadow: 0 1px 2px rgba(37, 99, 235, 0.2);
+    border: none;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s ease;
 
     &:hover {
-        background: #1d4ed8;
-        transform: translateY(-1px);
+        background: #262626;
     }
 }
 
 .refreshBtn {
+    height: 2.5rem;
+    padding: 0 1.125rem;
+    border-radius: 0.625rem;
+    background: #fff;
+    color: #1a1a1a;
+    border: 0.0625rem solid #e2e2e2;
+    font-size: 0.875rem;
+    font-weight: 500;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 0.65rem 1rem;
-    background: #ffffff;
-    color: #334155;
-    border: 1px solid #cbd5e1;
-    border-radius: 0.5rem;
-    font-size: 0.875rem;
-    font-weight: 500;
     cursor: pointer;
-    transition: all 0.15s ease;
+    white-space: nowrap;
+    transition: background 0.15s ease, border-color 0.15s ease;
 
     &:hover {
-        background: #f8fafc;
-        border-color: #94a3b8;
+        background: #f5f5f5;
+        border-color: #cfcfcf;
     }
 }
 
@@ -89,9 +93,11 @@
 }
 
 .metricCard {
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
+    display: grid;
+    grid-template-rows: subgrid;
+    grid-row: span 3;
+    row-gap: 0.35rem;
+    align-items: start;
     padding: 1.15rem 1.25rem;
     background: #ffffff;
     border-radius: 0.75rem;
@@ -133,31 +139,37 @@
 
 .tabsRow {
     display: flex;
-    gap: 0.5rem;
+    gap: 0.625rem;
+    align-items: center;
     flex-wrap: wrap;
 }
 
 .tabBtn {
-    padding: 0.5rem 1rem;
-    border-radius: 0.5rem;
-    font-size: 0.85rem;
-    font-weight: 600;
-    border: 1px solid transparent;
-    background: #f1f5f9;
-    color: #475569;
+    height: 2.5rem;
+    padding: 0 1.125rem;
+    border-radius: 0.625rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    border: 0.0625rem solid #e2e2e2;
+    background: transparent;
+    color: #1a1a1a;
     cursor: pointer;
-    transition: all 0.15s ease;
+    white-space: nowrap;
+    transition: background 0.15s ease, border-color 0.15s ease;
 
     &:hover {
-        background: #e2e8f0;
-        color: #1e293b;
+        background: #fafafa;
+        border-color: #d4d4d4;
+        color: #000;
     }
 }
 
 .activeTab {
-    background: #2563eb !important;
-    color: #ffffff !important;
-    box-shadow: 0 1px 2px rgba(37, 99, 235, 0.25);
+    background: #000 !important;
+    color: #fff !important;
+    border-color: #000 !important;
 }
 
 .searchRow {
@@ -367,7 +379,7 @@
 
 .progressBarFill {
     height: 100%;
-    background: linear-gradient(90deg, #3b82f6 0%, #2563eb 100%);
+    background: #000;
     border-radius: 9999px;
     transition: width 0.3s ease;
 }
@@ -472,59 +484,66 @@
 }
 
 .actionBtnPrimary {
+    height: 2.5rem;
+    padding: 0 1.125rem;
+    border-radius: 0.625rem;
+    background: #000;
+    color: #fff;
+    border: none;
+    font-size: 0.875rem;
+    font-weight: 500;
     display: inline-flex;
     align-items: center;
-    gap: 0.35rem;
-    padding: 0.55rem 1rem;
-    background: #2563eb;
-    color: #ffffff;
-    border-radius: 0.45rem;
-    font-size: 0.825rem;
-    font-weight: 600;
+    justify-content: center;
     text-decoration: none;
-    transition: all 0.15s ease;
+    white-space: nowrap;
+    transition: background 0.15s ease;
 
     &:hover {
-        background: #1d4ed8;
+        background: #262626;
     }
 }
 
 .actionBtnWarning {
+    height: 2.5rem;
+    padding: 0 1.125rem;
+    border-radius: 0.625rem;
+    background: #000;
+    color: #fff;
+    border: none;
+    font-size: 0.875rem;
+    font-weight: 500;
     display: inline-flex;
     align-items: center;
-    gap: 0.35rem;
-    padding: 0.55rem 1rem;
-    background: #f59e0b;
-    color: #ffffff;
-    border-radius: 0.45rem;
-    font-size: 0.825rem;
-    font-weight: 600;
+    justify-content: center;
     text-decoration: none;
-    transition: all 0.15s ease;
-    box-shadow: 0 1px 2px rgba(245, 158, 11, 0.3);
+    white-space: nowrap;
+    transition: background 0.15s ease;
 
     &:hover {
-        background: #d97706;
+        background: #262626;
     }
 }
 
 .actionBtnSecondary {
+    height: 2.5rem;
+    padding: 0 1.125rem;
+    border-radius: 0.625rem;
+    background: #fff;
+    color: #1a1a1a;
+    border: 0.0625rem solid #e2e2e2;
+    font-size: 0.875rem;
+    font-weight: 500;
     display: inline-flex;
     align-items: center;
-    gap: 0.35rem;
-    padding: 0.55rem 0.85rem;
-    background: #f8fafc;
-    color: #334155;
-    border: 1px solid #cbd5e1;
-    border-radius: 0.45rem;
-    font-size: 0.825rem;
-    font-weight: 500;
+    justify-content: center;
     text-decoration: none;
-    transition: all 0.15s ease;
+    white-space: nowrap;
+    transition: background 0.15s ease, border-color 0.15s ease;
 
     &:hover {
-        background: #f1f5f9;
-        border-color: #94a3b8;
+        background: #f5f5f5;
+        border-color: #cfcfcf;
     }
 }
 
@@ -560,24 +579,25 @@
     flex-direction: column;
     align-items: center;
     text-align: center;
-    padding: 3.5rem 1.5rem;
-    background: #ffffff;
-    border-radius: 0.85rem;
-    border: 1px dashed #cbd5e1;
+    padding: 3.5rem 1rem;
+    background: transparent;
+    border-radius: 1rem;
+    border: 0.0625rem dashed #d6d6d6;
+    color: #1a1a1a;
     gap: 0.5rem;
 }
 
 .emptyTitle {
-    font-size: 1.15rem;
+    font-size: 1.25rem;
     font-weight: 600;
-    color: #1e293b;
+    color: #000;
     margin: 0;
 }
 
 .emptySubtitle {
     font-size: 0.875rem;
-    color: #64748b;
-    max-width: 480px;
-    margin: 0 0 1rem 0;
-    line-height: 1.4;
+    color: #6b6b6b;
+    max-width: 30rem;
+    margin: 0 0 0.75rem 0;
+    line-height: 1.5;
 }

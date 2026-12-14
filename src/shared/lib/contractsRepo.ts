@@ -1813,12 +1813,30 @@ export class ContractsRepo {
             throw new Error('Подтверждение прибытия возможно только для подписанного договора найма');
         }
 
-        // 2. Проверка расчетного часа: нельзя подтвердить заезд заранее
+        // 2. Проверка расчетного часа: нельзя подтвердить заезд заранее (если не разрешён ранний заезд)
         const checkInTime = contract.checkInTime || '14:00';
         const checkInDateTimeStr = `${contract.startDate}T${checkInTime}:00`;
         const checkInDate = new Date(checkInDateTimeStr);
         if (!isNaN(checkInDate.getTime()) && Date.now() < checkInDate.getTime()) {
-            throw new Error(`Подтверждение прибытия доступно только с момента наступления расчетного часа заезда (${checkInTime})`);
+            let earlyAllowed = false;
+            try {
+                const { AccessControlService } = await import('@/shared/lib/accessControlService');
+                const accessEval = await AccessControlService.evaluateAccess({
+                    contractId: contract.id,
+                    actor: {
+                        userId: actor.userId || contract.tenantUserId,
+                        email: actor.email || contract.tenantEmail,
+                        token: actor.token,
+                    },
+                    skipAudit: true,
+                });
+                earlyAllowed = Boolean(accessEval.requirements?.earlyAccessAllowed);
+            } catch {
+                earlyAllowed = false;
+            }
+            if (!earlyAllowed) {
+                throw new Error(`Подтверждение прибытия доступно только с момента наступления расчетного часа заезда (${checkInTime})`);
+            }
         }
 
         // 3. Проверка прав доступа: наниматель или гость по токену

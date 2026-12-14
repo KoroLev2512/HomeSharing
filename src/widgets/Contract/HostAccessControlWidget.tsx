@@ -46,7 +46,7 @@ export function HostAccessControlWidget({ contract, onUpdate }: HostAccessContro
 
     const handleGrantEarly = async () => {
         const confirmed = window.confirm(
-            'Предоставить гостю досрочный доступ к объекту сейчас? Секретные PIN-коды замка и инструкции входа станут видны гостю немедленно.'
+            'Предоставить гостю досрочный доступ к объекту сейчас? PIN-код замка и инструкции входа станут видны гостю немедленно.'
         );
         if (!confirmed) return;
 
@@ -60,7 +60,7 @@ export function HostAccessControlWidget({ contract, onUpdate }: HostAccessContro
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     contractId: contract.id,
-                    note: 'Ранний заезд разрешен владельцем объекта через личный кабинет',
+                    note: 'Ранний заезд разрешён владельцем объекта через личный кабинет',
                 }),
             });
 
@@ -71,7 +71,7 @@ export function HostAccessControlWidget({ contract, onUpdate }: HostAccessContro
 
             const updatedEval: IAccessEvaluationResult = await res.json();
             setEvaluation(updatedEval);
-            setSuccessMessage('Ранний заезд успешно открыт! Гость получил уведомление и доступ к кодам замка.');
+            setSuccessMessage('Ранний заезд открыт. Гость получил доступ к кодам замка.');
             onUpdate?.();
         } catch (err: unknown) {
             setError(err instanceof Error ? err.message : 'Ошибка при открытии раннего доступа');
@@ -103,7 +103,7 @@ export function HostAccessControlWidget({ contract, onUpdate }: HostAccessContro
 
             setIsRevokeModalOpen(false);
             setRevokeReason('');
-            setSuccessMessage(`Доступ к объекту успешно отозван. Причина: «${reason}».`);
+            setSuccessMessage(`Доступ к объекту отозван. Причина: «${reason}».`);
             void loadEvaluation();
             onUpdate?.();
         } catch (err: unknown) {
@@ -131,9 +131,7 @@ export function HostAccessControlWidget({ contract, onUpdate }: HostAccessContro
     if (!loading && loadError && !evaluation) {
         return (
             <div className={styles.widgetCard}>
-                <div className={styles.alertError}>
-                    ⚠️ {loadError}
-                </div>
+                <div className={styles.alertError}>{loadError}</div>
             </div>
         );
     }
@@ -142,24 +140,18 @@ export function HostAccessControlWidget({ contract, onUpdate }: HostAccessContro
     const isEarly = evaluation?.requirements?.earlyAccessAllowed;
     const status = evaluation?.status || 'blocked';
 
-    // «Отозвать доступ» показываем только когда доступ реально открыт (granted) ИЛИ
-    // ещё только предстоит (blocked/waiting) — на expired/completed смысла нет.
     const canRevoke =
         status !== 'revoked' &&
         status !== 'expired' &&
-        // при completed договор уже завершён — ключи аннулированы автоматически
         contract.status !== 'completed';
 
     return (
         <div className={styles.widgetCard}>
             <div className={styles.widgetHeader}>
                 <div className={styles.headerLeft}>
-                    <div className={styles.iconTitle}>
-                        <span className={styles.iconBadge}>🔐</span>
-                        <h3 className={styles.widgetTitle}>Управление цифровым доступом (IoT)</h3>
-                    </div>
+                    <h3 className={styles.widgetTitle}>Управление цифровым доступом (IoT)</h3>
                     <p className={styles.widgetSubtitle}>
-                        Безопасная выдача ключей, контроль временного окна и раннего заезда (§4.3 диплома)
+                        Выдача ключей, контроль временного окна и раннего заезда
                     </p>
                 </div>
 
@@ -177,18 +169,17 @@ export function HostAccessControlWidget({ contract, onUpdate }: HostAccessContro
                     >
                         {isGranted
                             ? isEarly
-                                ? '● Доступ открыт (Ранний заезд)'
-                                : '● Доступ открыт'
+                                ? 'Доступ открыт (ранний заезд)'
+                                : 'Доступ открыт'
                             : status === 'revoked'
-                            ? '● Отозван'
+                            ? 'Отозван'
                             : status === 'expired'
-                            ? '● Истёк'
-                            : '⏳ Ожидает заезда'}
+                            ? 'Истёк'
+                            : 'Ожидает заезда'}
                     </span>
                 </div>
             </div>
 
-            {/* Сводка параметров доступа */}
             <div className={styles.infoGrid}>
                 <div className={styles.infoItem}>
                     <span className={styles.infoLabel}>Заезд по договору</span>
@@ -214,18 +205,15 @@ export function HostAccessControlWidget({ contract, onUpdate }: HostAccessContro
                 <div className={styles.infoItem}>
                     <span className={styles.infoLabel}>Устройство</span>
                     <strong className={styles.infoVal}>
-                        {evaluation?.policy?.device?.name || 'LockBox Smart Lock (IoT)'}
+                        {evaluation?.policy?.device?.name || 'Smart Lock (IoT)'}
                     </strong>
                 </div>
             </div>
 
-            {/* Сообщения об успехе / ошибке */}
             {successMessage && <div className={styles.alertSuccess}>{successMessage}</div>}
             {error && <div className={styles.alertError}>{error}</div>}
 
-            {/* Панель действий хоста */}
             <div className={styles.actionsBar}>
-                {/* Кнопка 1: Разрешить ранний заезд — только если доступ ещё не открыт и не отозван/истёк */}
                 {!isGranted && !isEarly && status !== 'revoked' && status !== 'expired' && (
                     <button
                         type="button"
@@ -233,11 +221,10 @@ export function HostAccessControlWidget({ contract, onUpdate }: HostAccessContro
                         disabled={actionLoading}
                         className={styles.earlyBtn}
                     >
-                        ⚡ Разрешить ранний заезд гостю
+                        Разрешить ранний заезд
                     </button>
                 )}
 
-                {/* Кнопка 2: Экстренный отзыв — только когда ещё имеет смысл */}
                 {canRevoke && (
                     <button
                         type="button"
@@ -245,35 +232,33 @@ export function HostAccessControlWidget({ contract, onUpdate }: HostAccessContro
                         disabled={actionLoading}
                         className={styles.revokeBtn}
                     >
-                        ⛔ Отозвать доступ
+                        Отозвать доступ
                     </button>
                 )}
 
-                {/* Кнопка 3: Копировать ссылку для гостя */}
                 <button
                     type="button"
                     onClick={handleCopyGuestLink}
                     className={styles.copyLinkBtn}
                 >
-                    {copied ? '✓ Ссылка скопирована' : '🔗 Ссылка на ключи для гостя'}
+                    {copied ? 'Ссылка скопирована' : 'Ссылка на ключи для гостя'}
                 </button>
             </div>
 
-            {/* Модальное окно отзыва доступа */}
             {isRevokeModalOpen && (
                 <div className={styles.modalOverlay}>
                     <div className={styles.modalContent}>
                         <h4 className={styles.modalTitle}>Экстренный отзыв доступа</h4>
                         <p className={styles.modalDesc}>
-                            Цифровые ключи и коды доступа гостя будут немедленно аннулированы. Пожалуйста,
-                            укажите причину отзыва для фиксации в аудит-журнале.
+                            Цифровые ключи и коды доступа гостя будут немедленно аннулированы. Укажите
+                            причину отзыва для фиксации в аудит-журнале.
                         </p>
 
                         <form onSubmit={handleRevokeSubmit} className={styles.modalForm}>
                             <textarea
                                 value={revokeReason}
                                 onChange={(e) => setRevokeReason(e.target.value)}
-                                placeholder="Например: нарушение правил дома, шум после 23:00, отмена бронирования..."
+                                placeholder="Например: нарушение правил дома, отмена бронирования..."
                                 className={styles.modalTextarea}
                                 rows={3}
                                 required
@@ -293,7 +278,7 @@ export function HostAccessControlWidget({ contract, onUpdate }: HostAccessContro
                                     className={styles.confirmRevokeBtn}
                                     disabled={actionLoading}
                                 >
-                                    {actionLoading ? 'Отзыв…' : 'Подтвердить отзыв доступа'}
+                                    {actionLoading ? 'Отзыв...' : 'Подтвердить отзыв'}
                                 </button>
                             </div>
                         </form>

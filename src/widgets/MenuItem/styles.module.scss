@@ -7,6 +7,96 @@
   width: 100%;
 }
 
+.menuGroup {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  gap: 0.25rem;
+}
+
+.menuItemButton {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  padding: 0.5rem;
+  color: colors.$gray-color;
+  cursor: pointer;
+  border-radius: 0.5rem;
+  border: none;
+  background: transparent;
+  width: 100%;
+  font: inherit;
+  text-align: left;
+  transition: background-color 0.2s, color 0.2s;
+
+  &:hover {
+    background: var(--Grey-100, #f5f5f5);
+    color: var(--main-color);
+  }
+
+  svg:first-child {
+    flex-basis: 1.5rem;
+    width: 1.5rem;
+    flex-shrink: 0;
+  }
+}
+
+.menuItemButtonActive {
+  background: var(--Grey-100, #EEE);
+  color: var(--Black, #000);
+
+  span {
+    color: var(--Black, #000);
+  }
+}
+
+.chevron {
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+  color: colors.$gray-color;
+  transition: transform 0.2s ease;
+}
+
+.chevronOpen {
+  transform: rotate(180deg);
+  color: var(--Black, #000);
+}
+
+.subMenu {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  margin-left: 1.1875rem;
+  padding-left: 1rem;
+  padding-top: 0.25rem;
+  padding-bottom: 0.25rem;
+  border-left: 0.0625rem solid var(--Grey-200, #e2e2e2);
+}
+
+.subMenuItem {
+  display: block;
+  padding: 0.4375rem 0.625rem;
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+  color: colors.$gray-color;
+  text-decoration: none;
+  transition: background-color 0.15s ease, color 0.15s ease;
+
+  &:hover {
+    background: #f5f5f5;
+    color: var(--Black, #000);
+  }
+}
+
+.subMenuItemActive {
+  color: var(--Black, #000);
+  font-weight: 600;
+  background: #f5f5f5;
+}
+
 .menuItemClosed {
   width: 100%;
   display: flex;
